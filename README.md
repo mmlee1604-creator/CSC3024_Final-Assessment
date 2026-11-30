@@ -1,6 +1,8 @@
-# Urban Flood Risk and Drainage Monitoring Dashboard
+# Shah Alam Flood Risk Monitoring Dashboard
 
 CSC3024 Human Computer Interaction, Final Assessment. Frontend-only, high-fidelity prototype for selected flood-prone locations in Shah Alam, Selangor.
+
+**Live demo:** https://csc3024-final-assessment.vercel.app
 
 ## Purpose
 
@@ -22,7 +24,7 @@ It combines rainfall intensity, river water level and historical flood incidents
 | Flood History (Feature 4) | `history.html` | Built (filters, table, map, Chart.js bar charts) |
 | Risk Alerts (Feature 5) | `alerts.html` | Built (severity overview, priority list, filters, detail panel, flags) |
 
-All data is mock data. There is no backend, database or login.
+All data is mock data. There is no backend, database or login. The prototype is deployed as a static site on Vercel (see the live demo link above).
 
 ## How to run
 
@@ -47,7 +49,7 @@ css/
   base.css          Reset, body, links, focus ring, skip link
   layout.css        App shell (header, navigation, main area), tablet layout
   components.css    Shared components (panels, feature cards)
-  map.css           Flood Map page styles (markers, risk badge, legend, search, detail panel)
+  map.css           Flood Map page styles (markers, risk badge, legend, search, detail panel, insights)
   rainfall.css      Rainfall page styles
   river.css         River page styles (station list, detail panel, charts, legend)
   history.css       History page styles (filters, summary, table, map pins, legend swatches)
@@ -66,6 +68,7 @@ js/
   layout.js         Shared header and navigation, rendered on every page
   map-utils.js      Pure logic (no DOM): risk calculation, search, formatting
   map.js            Flood Map controller (Leaflet, markers, legend, search, detail panel)
+  map-insights.js   Flood Map page insights: data coverage and how risk is calculated
   rainfall-utils.js, rainfall.js   Rainfall page logic and controller
   river-utils.js    River page pure logic (status, trend, search, filter, chart data)
   river.js          River page controller (station list, detail panel, charts, legend)
@@ -221,6 +224,12 @@ To change a location's river sensitivity, edit its `dangerLevelM` in `data/locat
 - **Legend:** per-level counts and the latest reading time (24-hour, MYT).
 - **Detail panel:** click, or press Enter or Space on, a marker. It shows the location name and area, rainfall (mm/h), river level (m), the incident list (most recent first), the risk badge and "Why this level". The close button clears the selection.
 - **Missing values:** each field falls back on its own, for example "No data available" or "No recorded flood incidents".
+
+### Insights below the map
+
+- **Data coverage:** groups the 16 locations into Complete data, Partial data and No usable readings, with what is missing for each.
+- **How risk is calculated:** a plain-language summary of the method. Every number is read from `RISK_RULES`, so it stays in step with the thresholds.
+- Files: `js/map-insights.js` and the `.map-insights` styles in `css/map.css`. It uses the same calculation as the markers.
 
 ### Search and suggestions
 
