@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/rainfall.css">
 </head>
 <body data-page="rainfall">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -17,14 +18,183 @@
     <main class="app-main" id="main">
       <div class="page-header">
         <h1 class="page-header__title">Rainfall</h1>
-        <p class="page-header__intro">Rainfall monitoring for the monitored locations.</p>
+        <p class="page-header__intro">Rainfall intensity (mm/h) and trends for the monitored locations in Shah Alam.</p>
+        <!-- Source and freshness, always visible (Requirements 11.3, 11.4) -->
+        <p class="rainfall-meta" id="rainfall-meta">
+          <span class="rainfall-meta__item" id="rainfall-source">Source: METMalaysia station readings (mock data)</span>
+          <span class="rainfall-meta__item" id="rainfall-updated">Last updated: No data</span>
+        </p>
       </div>
-      <section class="panel" aria-labelledby="status-heading">
-        <h2 id="status-heading" class="panel__title">Not built yet</h2>
-        <p class="panel__text">Requirements for this feature are pending in features.md.</p>
-      </section>
+
+      <!-- Loading state: shown first, hidden by js/rainfall.js once data is ready -->
+      <div class="rainfall-state rainfall-state--loading" id="rainfall-loading" role="status" aria-live="polite">
+        <span class="rainfall-state__spinner" aria-hidden="true"></span>
+        <p class="rainfall-state__text">Loading rainfall data&hellip;</p>
+      </div>
+
+      <!-- Error state: data globals missing or empty. Nav stays usable. -->
+      <div class="rainfall-state rainfall-state--error" id="rainfall-error" role="alert" hidden>
+        <p class="rainfall-state__title">Something went wrong</p>
+        <p class="rainfall-state__text" id="rainfall-error-text">Rainfall data could not be loaded</p>
+      </div>
+
+      <!-- Page content: hidden until data is ready -->
+      <div class="rainfall-page" id="rainfall-content" hidden>
+
+        <!-- Summary strip (Requirement 1.3 to 1.7). Items are filled by the controller. -->
+        <section class="rainfall-summary" id="rainfall-summary" aria-labelledby="rainfall-summary-heading">
+          <h2 class="visually-hidden" id="rainfall-summary-heading">Current rainfall summary</h2>
+          <div class="rainfall-summary__item rainfall-summary__item--highest">
+            <h3 class="rainfall-summary__label">Highest latest reading</h3>
+            <div id="summary-highest"></div>
+            <p class="rainfall-summary__note" id="summary-highest-empty" hidden>No rainfall data is available.</p>
+          </div>
+          <!-- Four level count items (Low, Moderate, High, Unknown) are added here -->
+          <div class="rainfall-summary__counts" id="summary-counts"></div>
+        </section>
+
+        <!-- Toolbar: view switcher and Location selector -->
+        <section class="rainfall-toolbar" aria-label="Rainfall view and location controls">
+          <div class="rainfall-tabs" id="view-tabs" role="tablist" aria-label="Rainfall view">
+            <button class="rainfall-tabs__tab" id="tab-hourly" type="button" role="tab"
+                    aria-selected="true" aria-controls="panel-hourly" data-view="hourly">24-hour</button>
+            <button class="rainfall-tabs__tab" id="tab-daily" type="button" role="tab"
+                    aria-selected="false" aria-controls="panel-daily" data-view="daily" tabindex="-1">7-day</button>
+            <button class="rainfall-tabs__tab" id="tab-comparison" type="button" role="tab"
+                    aria-selected="false" aria-controls="panel-comparison" data-view="comparison" tabindex="-1">Comparison</button>
+          </div>
+
+          <div class="rainfall-selector">
+            <div class="rainfall-selector__field">
+              <label class="rainfall-selector__label" for="location-select">Location</label>
+              <select class="rainfall-selector__select" id="location-select" aria-describedby="location-message">
+                <option value="">All locations</option>
+                <!-- Location options (name &mdash; area) added by controller -->
+              </select>
+            </div>
+            <button class="rainfall-selector__clear" id="clear-selection" type="button" hidden>
+              <span aria-hidden="true">&times;</span> Clear selection
+            </button>
+          </div>
+        </section>
+
+        <!-- Not-found message for an unmatched ?location= value (Requirement 5.8) -->
+        <p class="rainfall-message rainfall-message--warning" id="location-message" role="status" aria-live="polite" hidden></p>
+
+        <div class="rainfall-layout">
+          <div class="rainfall-layout__main">
+
+            <!-- 24-hour view (Requirement 2) -->
+            <section class="rainfall-panel" id="panel-hourly" role="tabpanel" aria-labelledby="tab-hourly">
+              <div class="rainfall-panel__header">
+                <h2 class="rainfall-panel__title" id="hourly-heading">Rainfall in the last 24 hours</h2>
+                <p class="rainfall-panel__subtitle" id="hourly-scope">All locations</p>
+              </div>
+              <div class="rainfall-chart" id="hourly-chart" role="group" aria-labelledby="hourly-heading"></div>
+              <div class="rainfall-state rainfall-state--empty" id="hourly-empty" hidden></div>
+              <div class="rainfall-state rainfall-state--error" id="hourly-error" role="alert" hidden>
+                <p class="rainfall-state__text">This chart could not be displayed</p>
+              </div>
+              <dl class="rainfall-chart__stats" id="hourly-stats">
+                <div class="rainfall-chart__stat">
+                  <dt class="rainfall-chart__stat-label" id="hourly-total-label">24-hour total</dt>
+                  <dd class="rainfall-chart__stat-value" id="hourly-total">No data</dd>
+                </div>
+                <div class="rainfall-chart__stat">
+                  <dt class="rainfall-chart__stat-label" id="hourly-latest-label">Latest reading</dt>
+                  <dd class="rainfall-chart__stat-value" id="hourly-latest">No data</dd>
+                </div>
+              </dl>
+              <p class="rainfall-panel__text" id="hourly-text"></p>
+              <!-- Sudden increase markers for the shown scope, as text (Requirement 6.3) -->
+              <div class="rainfall-panel__text rainfall-sudden__markers" id="hourly-markers" hidden></div>
+            </section>
+
+            <!-- 7-day view (Requirement 3) -->
+            <section class="rainfall-panel" id="panel-daily" role="tabpanel" aria-labelledby="tab-daily" hidden>
+              <div class="rainfall-panel__header">
+                <h2 class="rainfall-panel__title" id="daily-heading">Rainfall over the past 7 days</h2>
+                <p class="rainfall-panel__subtitle" id="daily-scope">All locations</p>
+              </div>
+              <p class="rainfall-panel__text" id="daily-note" hidden></p>
+              <p class="rainfall-panel__text" id="daily-partial-note">08 Jun is a partial day ending at 14:30 MYT.</p>
+              <div class="rainfall-chart" id="daily-chart" role="group" aria-labelledby="daily-heading"></div>
+              <div class="rainfall-state rainfall-state--empty" id="daily-empty" hidden></div>
+              <div class="rainfall-state rainfall-state--error" id="daily-error" role="alert" hidden>
+                <p class="rainfall-state__text">This chart could not be displayed</p>
+              </div>
+              <dl class="rainfall-chart__stats" id="daily-stats">
+                <div class="rainfall-chart__stat">
+                  <dt class="rainfall-chart__stat-label" id="daily-total-label">7-day total</dt>
+                  <dd class="rainfall-chart__stat-value" id="daily-total">No data</dd>
+                </div>
+                <div class="rainfall-chart__stat">
+                  <dt class="rainfall-chart__stat-label" id="daily-highest-label">Highest day</dt>
+                  <dd class="rainfall-chart__stat-value" id="daily-highest">No data</dd>
+                </div>
+              </dl>
+              <p class="rainfall-panel__text" id="daily-text"></p>
+            </section>
+
+            <!-- Comparison view (Requirement 4) -->
+            <section class="rainfall-panel" id="panel-comparison" role="tabpanel" aria-labelledby="tab-comparison" hidden>
+              <div class="rainfall-panel__header">
+                <h2 class="rainfall-panel__title" id="comparison-heading">Rainfall comparison across locations</h2>
+                <p class="rainfall-panel__subtitle" id="comparison-scope">Latest intensity (mm/h), highest first</p>
+              </div>
+              <div class="rainfall-tabs" id="measure-switch" role="group" aria-label="Comparison measure">
+                <button class="rainfall-tabs__tab" type="button"
+                        data-measure="latestIntensity" aria-pressed="true">Latest intensity (mm/h)</button>
+                <button class="rainfall-tabs__tab" type="button"
+                        data-measure="last24hTotal" aria-pressed="false">24-hour total (mm)</button>
+                <button class="rainfall-tabs__tab" type="button"
+                        data-measure="last7dayTotal" aria-pressed="false">7-day total (mm)</button>
+              </div>
+              <div class="rainfall-chart" id="comparison-chart" role="group" aria-labelledby="comparison-heading"></div>
+              <div class="rainfall-state rainfall-state--empty" id="comparison-empty" hidden></div>
+              <div class="rainfall-state rainfall-state--error" id="comparison-error" role="alert" hidden>
+                <p class="rainfall-state__text">This chart could not be displayed</p>
+              </div>
+              <p class="rainfall-panel__text" id="comparison-text"></p>
+            </section>
+
+          </div>
+
+          <aside class="rainfall-layout__aside" aria-label="Rainfall alerts and legend">
+            <!-- Sudden increase list (Requirement 6). Filled by the controller. -->
+            <section class="rainfall-panel rainfall-sudden" id="rainfall-sudden" aria-labelledby="rainfall-sudden-heading">
+              <h2 class="rainfall-panel__title" id="rainfall-sudden-heading">Sudden increases</h2>
+              <p class="rainfall-panel__subtitle" id="rainfall-sudden-help"></p>
+              <ul class="rainfall-sudden__list" id="rainfall-sudden-list" aria-labelledby="rainfall-sudden-heading"></ul>
+              <p class="rainfall-state__text" id="rainfall-sudden-empty" hidden>No sudden increases in the last 24 hours</p>
+            </section>
+
+            <!-- Risk legend (Requirement 7.3, 7.4) -->
+            <section class="rainfall-panel rainfall-legend" id="rainfall-legend" aria-labelledby="rainfall-legend-heading">
+              <h2 class="rainfall-panel__title" id="rainfall-legend-heading">Rainfall levels</h2>
+              <ul class="rainfall-legend__list" id="rainfall-legend-list">
+                <!-- Low, Moderate, High, Unknown with colour, icon, label and mm/h range, added by controller -->
+              </ul>
+              <p class="rainfall-legend__note" id="rainfall-legend-note">
+                Thresholds are suggested values approved for this project. They are not official MET Malaysia values.
+              </p>
+            </section>
+          </aside>
+        </div>
+      </div>
     </main>
   </div>
+
+  <script src="data/risk-levels.js"></script>
+  <script src="data/risk-rules.js"></script>
+  <script src="data/locations.js"></script>
+  <script src="data/readings.js"></script>
+  <script src="data/rainfall-series.js"></script>
   <script src="js/layout.js"></script>
+  <script src="js/rainfall-utils.js"></script>
+  <!-- Chart library (OQ-5: Chart.js, vendored, no CDN). If it fails to load, the page shows the text alternative. -->
+  <script src="lib/chartjs/chart.umd.js"></script>
+  <script src="js/chart-adapter.js"></script>
+  <script src="js/rainfall.js"></script>
 </body>
 </html>

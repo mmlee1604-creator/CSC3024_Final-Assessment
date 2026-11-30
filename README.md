@@ -18,7 +18,7 @@ It combines rainfall intensity, river water level and historical flood incidents
 |---|---|---|
 | Overview | `index.html` | Built (links to each section) |
 | Flood Map (Feature 1) | `map.html` | Built and interactive |
-| Rainfall | `rainfall.html` | Placeholder ("Not built yet") |
+| Rainfall (Feature 2) | `rainfall.html` | Built (Chart.js bar charts) |
 | River Levels | `river.html` | Placeholder |
 | Flood History | `history.html` | Placeholder |
 | Risk Alerts | `alerts.html` | Placeholder |
@@ -55,11 +55,13 @@ data/
   incidents.js      INCIDENTS: flood incident history, keyed by location id
   risk-rules.js     RISK_RULES: all risk thresholds (single place to change them)
   risk-levels.js    RISK_LEVELS: order, colour token, icon and label per level
+  rainfall-series.js RAINFALL_SERIES: hourly and daily rainfall per location (Rainfall page)
 js/
   layout.js         Shared header and navigation, rendered on every page
   map-utils.js      Pure logic (no DOM): risk calculation, search, formatting
   map.js            Flood Map controller (Leaflet, markers, legend, search, detail panel)
 lib/leaflet/        Leaflet 1.9.4 (vendored, with images/)
+lib/chartjs/        Chart.js 4.6.2 UMD build (vendored)
 assets/             Images and icons (currently empty)
 tests/              Vitest tests (dev only)
 package.json        Dev-only test tooling (vitest, fast-check)
@@ -70,7 +72,7 @@ package.json        Dev-only test tooling (vitest, fast-check)
 - Plain HTML, CSS and JavaScript (vanilla JS). No framework, no build step.
 - **Leaflet 1.9.4** (classic UMD build), vendored in `lib/leaflet/` and loaded with relative paths. No CDN.
 - **OpenStreetMap** raster tiles, loaded online.
-- Chart library: not decided yet (no charts are built so far).
+- **Chart.js 4.6.2** (UMD build), vendored in `lib/chartjs/` and loaded with relative paths. No CDN. Used for the Rainfall page bar charts.
 - Dev only: Vitest and fast-check for tests. They are not loaded by any page.
 
 ## Mock data
@@ -228,6 +230,47 @@ Shown in the detail panel under the risk badge. It lists:
 - a sentence saying whether history raised the level (for example "History raised the level from Moderate to High") or did not change it
 - notes for partial data, or "Insufficient data to calculate risk" for Unknown
 
+## Rainfall page
+
+> **Important:** the thresholds and the rainfall series are **suggested assumptions and placeholder data, not official MET Malaysia values.**
+
+- **Open it:** `rainfall.html`, or for one location `rainfall.html?location=loc-002`. An unknown id shows "Location not found, showing all locations".
+- **Views:** 24-hour chart, 7-day chart and a location comparison chart (latest mm/h, 24-hour mm or 7-day mm), all Chart.js bar charts. A location selector, the Sudden_Increase list and a risk legend sit alongside.
+- **Levels:** latest mm/h readings use `RISK_RULES.rainfallMmPerHour` and the shared risk colours, icons and labels. mm totals show no level.
+
+### Mock series: `data/rainfall-series.js`
+
+`RAINFALL_SERIES` is keyed by location id. Each entry has:
+
+| Field | Shape |
+|---|---|
+| `hourly` | 24 items `{ timestamp, amountMm }`, ISO with `+08:00`, ending at the location's `READINGS` rainfall timestamp |
+| `daily` | 7 items `{ date: "YYYY-MM-DD", amountMm }`, 2024-06-02 to 2024-06-08 |
+| `station` | `{ id, name }`, a **placeholder** nearby station label (see below) |
+
+`null` is missing data and is never plotted or counted as zero. The last hourly value matches `READINGS`, and the 2024-06-08 daily value is the sum of that day's 15 hourly values (a partial day to 14:30 MYT). The 06-08 values were lowered: they are now 57.7 to 58.1 mm for 13 locations and 37.7 mm for loc-010. loc-006 has a missing last hour. loc-007 and loc-012 have no entries, so they show "No station data".
+
+### Stations, source and last updated
+
+- **Station:** each location has a placeholder `station` field with one of four labels: Petaling Jaya (loc-001, 010, 014), Shah Alam (loc-002, 009, 015), Klang (loc-005, 006, 011, 016) or Subang (loc-003, 004, 008, 013). Several locations share a station. The station name shows in the chart headings and the screen-reader summaries.
+- **Source label:** every view shows "Source: METMalaysia station readings (mock data)".
+- **Last updated:** the page shows the latest reading time, for example "Last updated: 08 Jun 2024 14:30 MYT". It shows "No data" when no reading time exists.
+- **All-locations views show the mean, not the sum.** The 24-hour and 7-day charts plot the average across locations with valid data at each point, headed "Average across N locations" (N counts the locations that have data). A missing value is left out of the average, never counted as 0.
+- All station names, readings and the source label are **mock data. They are not real METMalaysia values.**
+
+### Sudden_Increase rule
+
+A Sudden_Increase is a rise of at least **10 mm/h hour over hour** (absolute, user-approved). It is set in `RAINFALL_RULES.suddenIncreaseMinRiseMmPerHour` in `data/risk-rules.js`. Edit it there and reload. It is only checked when both hours have valid data.
+
+In the mock data, the final hour (13:30 to 14:30 MYT) shows a Sudden_Increase for 7 locations: loc-002 (+35.5), loc-003 (+27.2), loc-008 (+39.7), loc-009 (+12.3), loc-011 (+32.2), loc-013 (+11.2) and loc-016 (+14.4 mm/h). loc-001 (+8.7), loc-005 (+9.3) and loc-015 (+6.2) stay below the 10 mm/h rise. loc-006 has no final-hour value, so it is not checked.
+
+### Assumptions pending approval
+
+These defaults are not yet approved by the user:
+
+- The 7-day window is **2024-06-02 to 2024-06-08**, with the last day partial.
+- No link from the Flood Map detail panel yet (use the URL above), locations are grouped only by `area`, and mm totals have no risk level.
+
 ## Accessibility notes
 
 - Risk is shown with colour, icon and text label together, never colour alone.
@@ -255,6 +298,7 @@ npm test
 ## Assumptions and limits
 
 - The risk thresholds, risk colours, icons, locations and mock data are **user-approved suggested assumptions and placeholders. They are not official JPS (Department of Irrigation and Drainage) or MET Malaysia values**, and location names and coordinates are not surveyed data.
-- Only the Flood Map feature is built. Rainfall, River Levels, Flood History and Risk Alerts pages are placeholders until their requirements are written in `.kiro/steering/features.md`.
+- The Flood Map and Rainfall features are built. River Levels, Flood History and Risk Alerts pages are placeholders until their requirements are written in `.kiro/steering/features.md`.
+- The Rainfall page thresholds (Sudden_Increase rise of 10 mm/h) and series in `data/rainfall-series.js` are suggested assumptions, not official values.
 - Map background tiles are the only thing that needs an internet connection.
 - Map tiles are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

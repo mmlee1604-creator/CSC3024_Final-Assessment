@@ -8,5 +8,16 @@ const RISK_RULES = {
   maxScore: 2
 };
 
+// User-approved rule for the rainfall page's Sudden_Increase detection (Requirement 6.5).
+// A Sudden_Increase is an absolute rise of at least this many mm/h, hour over hour.
+// Do not hard-code this value elsewhere.
+const RAINFALL_RULES = {
+  suddenIncreaseMinRiseMmPerHour: 10
+};
+
 // Lets Node tests require() this file. Ignored in the browser.
-if (typeof module !== "undefined") module.exports = RISK_RULES;
+if (typeof module !== "undefined") {
+  module.exports = RISK_RULES;
+  // Exposed as a non-enumerable property so RISK_RULES' own keys stay unchanged.
+  Object.defineProperty(module.exports, "RAINFALL_RULES", { value: RAINFALL_RULES, enumerable: false });
+}
