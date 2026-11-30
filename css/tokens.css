@@ -21,6 +21,14 @@
   --color-risk-high: #b3261e;      /* ~6.5:1 on white */
   --color-risk-unknown: #5c6670;   /* neutral grey, ~5.8:1 on white */
 
+  /* River water-level status scale (separate from the risk scale above).
+     Contrast shown as on white (--color-surface) / on --color-bg, WCAG AA >= 4.5:1.
+     Always pair with an icon and label, never colour alone. */
+  --color-status-normal: #0e6a85;   /* 6.14:1 on white, 5.67:1 on bg */
+  --color-status-alert: #7a6400;    /* 5.75:1 on white, 5.31:1 on bg */
+  --color-status-warning: #b34700;  /* 5.50:1 on white, 5.08:1 on bg */
+  --color-status-danger: #a3002a;   /* 8.11:1 on white, 7.48:1 on bg */
+
   /* Spacing (4px grid) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;

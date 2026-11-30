@@ -8,8 +8,33 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/river.css">
 </head>
 <body data-page="river">
+  <!--
+    Hooks for css/river.css (task 6.2) and js/river.js (tasks 6.3, 6.4).
+    Block classes: river-meta, river-state, river-summary, river-toolbar, river-search,
+    river-filter, river-tabs, river-message, river-layout, river-list, river-detail,
+    river-panel, river-chart, river-table, river-legend.
+    Page states (ids): #river-loading, #river-error (+ #river-error-text, #river-retry), #river-content.
+    Meta: #river-source, #river-updated.
+    Summary: #river-summary, #summary-highest, #summary-highest-empty, #summary-counts.
+    Toolbar: #river-search, #river-search-clear, #river-status-filter, #river-river-filter,
+      #river-clear-filters, #river-count (polite live region), #river-view-tabs
+      (buttons #tab-stations / #tab-comparison, data-view="stations|comparison").
+    Notices: #river-message (query-param notice), #river-selected-note (selected station not in list).
+    Stations panel (#panel-stations, role=tabpanel): #river-list (ul), #river-list-empty (+ #river-list-empty-clear),
+      #river-detail (+ #detail-name, #detail-subtitle, #detail-level, #detail-timestamp, #detail-danger,
+      #detail-ratio, #detail-meter, #detail-status, #detail-trend, #detail-levels, #detail-risk,
+      #detail-empty, #detail-explain), #hourly-heading, #hourly-chart, #hourly-text, #hourly-empty,
+      #hourly-error, #hourly-table-toggle (aria-controls=hourly-table-wrap), #hourly-table-wrap, #hourly-table.
+    Comparison panel (#panel-comparison, role=tabpanel): #comparison-heading, #comparison-chart, #comparison-text,
+      #comparison-empty, #comparison-error, #comparison-unknown (+ #comparison-unknown-list),
+      #comparison-table-toggle (aria-controls=comparison-table-wrap), #comparison-table-wrap, #comparison-table.
+    Legend: #river-legend, #river-legend-list, #river-legend-note.
+    Data hooks: data-view (tabs), data-station-id (list rows, set by JS), data-status (status badges, set by JS).
+    Modifiers used by JS: hidden attribute for show/hide, aria-selected on tabs, aria-current on the selected row.
+  -->
   <a class="skip-link" href="#main">Skip to main content</a>
   <div class="app">
     <header id="app-header"></header>
@@ -17,14 +42,250 @@
     <main class="app-main" id="main">
       <div class="page-header">
         <h1 class="page-header__title">River Levels</h1>
-        <p class="page-header__intro">River water-level monitoring for the monitored locations.</p>
+        <p class="page-header__intro">River water levels (m) and water-level status for the monitored stations in Shah Alam.</p>
+        <p class="river-meta" id="river-meta">
+          <span class="river-meta__item" id="river-source">Source: JPS river station readings (mock data)</span>
+          <span class="river-meta__item" id="river-updated">Last updated: No data</span>
+        </p>
       </div>
-      <section class="panel" aria-labelledby="status-heading">
-        <h2 id="status-heading" class="panel__title">Not built yet</h2>
-        <p class="panel__text">Requirements for this feature are pending in features.md.</p>
-      </section>
+
+      <!-- Loading state: hidden by js/river.js once data is ready -->
+      <div class="river-state river-state--loading" id="river-loading" role="status" aria-live="polite">
+        <span class="river-state__spinner" aria-hidden="true"></span>
+        <p class="river-state__text">Loading river data&hellip;</p>
+      </div>
+
+      <!-- Error state: data globals missing or preparation failed. Nav stays usable. -->
+      <div class="river-state river-state--error" id="river-error" role="alert" hidden>
+        <p class="river-state__title">Something went wrong</p>
+        <p class="river-state__text" id="river-error-text">River data could not be loaded</p>
+        <button class="river-state__retry" id="river-retry" type="button">Retry</button>
+      </div>
+
+      <div class="river-page" id="river-content" hidden>
+
+        <!-- Summary strip (Requirement 1.3 to 1.6) -->
+        <section class="river-summary" id="river-summary" aria-labelledby="river-summary-heading">
+          <h2 class="visually-hidden" id="river-summary-heading">Current river summary</h2>
+          <div class="river-summary__item river-summary__item--highest">
+            <h3 class="river-summary__label">Highest level against danger level</h3>
+            <div id="summary-highest"></div>
+            <p class="river-summary__note" id="summary-highest-empty" hidden>No river readings are available.</p>
+          </div>
+          <div class="river-summary__item river-summary__item--counts">
+            <h3 class="river-summary__label">Stations by water-level status</h3>
+            <div class="river-summary__counts" id="summary-counts"></div>
+          </div>
+        </section>
+
+        <!-- Toolbar (Requirement 3, 6.1) -->
+        <section class="river-toolbar" aria-label="River search, filters and view">
+          <div class="river-toolbar__row">
+            <div class="river-search">
+              <label class="river-search__label" for="river-search">Search stations</label>
+              <div class="river-search__field">
+                <input class="river-search__input" id="river-search" type="search" autocomplete="off"
+                       placeholder="Name, river or area" aria-describedby="river-count">
+                <button class="river-search__clear" id="river-search-clear" type="button" aria-label="Clear search" hidden>
+                  <span aria-hidden="true">&times;</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="river-filter">
+              <label class="river-filter__label" for="river-status-filter">Water-level status</label>
+              <select class="river-filter__select" id="river-status-filter">
+                <option value="all">All statuses</option>
+                <option value="normal">Normal</option>
+                <option value="alert">Alert</option>
+                <option value="warning">Warning</option>
+                <option value="danger">Danger</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </div>
+
+            <div class="river-filter">
+              <label class="river-filter__label" for="river-river-filter">River</label>
+              <select class="river-filter__select" id="river-river-filter">
+                <option value="all">All rivers</option>
+                <!-- River options added by controller -->
+              </select>
+            </div>
+
+            <button class="river-toolbar__clear" id="river-clear-filters" type="button">Clear search and filters</button>
+          </div>
+
+          <div class="river-toolbar__row">
+            <div class="river-tabs" id="river-view-tabs" role="tablist" aria-label="River view">
+              <button class="river-tabs__tab" id="tab-stations" type="button" role="tab"
+                      aria-selected="true" aria-controls="panel-stations" data-view="stations">Stations</button>
+              <button class="river-tabs__tab" id="tab-comparison" type="button" role="tab"
+                      aria-selected="false" aria-controls="panel-comparison" data-view="comparison" tabindex="-1">Comparison</button>
+            </div>
+            <p class="river-toolbar__count" id="river-count" role="status" aria-live="polite">Showing 0 of 0 stations</p>
+          </div>
+        </section>
+
+        <!-- Notice for an unmatched ?location= value -->
+        <p class="river-message river-message--warning" id="river-message" role="status" aria-live="polite" hidden></p>
+
+        <!-- Stations view: list and detail -->
+        <section class="river-panel river-panel--stations" id="panel-stations" role="tabpanel" aria-labelledby="tab-stations">
+          <div class="river-layout">
+            <div class="river-layout__list">
+              <h2 class="river-panel__title" id="river-list-heading">Stations</h2>
+              <p class="river-panel__subtitle">Highest level against danger level first. Select a station for details.</p>
+              <ul class="river-list" id="river-list" aria-labelledby="river-list-heading">
+                <!-- Station rows (buttons) added by controller; each row has data-station-id -->
+              </ul>
+              <div class="river-state river-state--empty" id="river-list-empty" hidden>
+                <p class="river-state__text">No stations match your search and filters.</p>
+                <button class="river-state__retry" id="river-list-empty-clear" type="button">Clear search and filters</button>
+              </div>
+            </div>
+
+            <div class="river-layout__detail">
+              <p class="river-message river-message--info" id="river-selected-note" role="status" aria-live="polite" hidden></p>
+
+              <section class="river-detail" id="river-detail" aria-labelledby="detail-name">
+                <div class="river-detail__header">
+                  <h2 class="river-detail__name" id="detail-name">Select a station</h2>
+                  <p class="river-detail__subtitle" id="detail-subtitle"></p>
+                </div>
+                <p class="river-state__text" id="detail-empty" hidden>Select a station from the list to see its details.</p>
+
+                <div class="river-detail__body" id="detail-body">
+                  <div class="river-detail__reading">
+                    <p class="river-detail__level" id="detail-level">No data</p>
+                    <p class="river-detail__timestamp" id="detail-timestamp"></p>
+                  </div>
+                  <dl class="river-detail__facts">
+                    <div class="river-detail__fact">
+                      <dt class="river-detail__fact-label">Water-level status</dt>
+                      <dd class="river-detail__fact-value" id="detail-status"></dd>
+                    </div>
+                    <div class="river-detail__fact">
+                      <dt class="river-detail__fact-label">Trend (1 hour)</dt>
+                      <dd class="river-detail__fact-value" id="detail-trend"></dd>
+                    </div>
+                    <div class="river-detail__fact">
+                      <dt class="river-detail__fact-label">Danger level</dt>
+                      <dd class="river-detail__fact-value" id="detail-danger"></dd>
+                    </div>
+                    <div class="river-detail__fact">
+                      <dt class="river-detail__fact-label">Level against danger level</dt>
+                      <dd class="river-detail__fact-value" id="detail-ratio"></dd>
+                    </div>
+                    <div class="river-detail__fact">
+                      <dt class="river-detail__fact-label">Flood risk</dt>
+                      <dd class="river-detail__fact-value" id="detail-risk"></dd>
+                    </div>
+                  </dl>
+
+                  <!-- Ratio meter with ticks at 70%, 90%, 100% (filled by controller) -->
+                  <div class="river-detail__meter" id="detail-meter"></div>
+                  <!-- Alert, Warning and Danger levels in m -->
+                  <ul class="river-detail__levels" id="detail-levels" aria-label="Status levels in metres"></ul>
+
+                  <details class="river-detail__explain" id="detail-explain" open>
+                    <summary class="river-detail__explain-toggle">Why this status?</summary>
+                    <p class="river-detail__why" id="detail-why"></p>
+                    <p class="river-detail__explain-text">
+                      Water-level status compares the latest level with the station's danger level:
+                      Normal below 70%, Alert from 70% to 90%, Warning above 90% and below 100%, Danger at 100% or more.
+                      Trend compares the latest level with the level one hour earlier: Rising if it is up by more than 0.05 m,
+                      Receding if it is down by more than 0.05 m, otherwise Steady.
+                      Water-level status is separate from the Low, Moderate and High flood risk level.
+                    </p>
+                  </details>
+                </div>
+              </section>
+
+              <!-- Hourly chart (Requirement 5) -->
+              <section class="river-panel river-chart-panel" id="hourly-panel" aria-labelledby="hourly-heading">
+                <div class="river-panel__header">
+                  <h2 class="river-panel__title" id="hourly-heading">Water level in the last 24 hours</h2>
+                  <p class="river-panel__subtitle" id="hourly-scope"></p>
+                </div>
+                <div class="river-chart" id="hourly-chart" role="group" aria-labelledby="hourly-heading"></div>
+                <div class="river-state river-state--empty" id="hourly-empty" hidden></div>
+                <div class="river-state river-state--error" id="hourly-error" role="alert" hidden>
+                  <p class="river-state__text">This chart could not be displayed</p>
+                </div>
+                <p class="river-panel__text" id="hourly-text"></p>
+                <button class="river-chart__toggle" id="hourly-table-toggle" type="button"
+                        aria-expanded="false" aria-controls="hourly-table-wrap">Show data table</button>
+                <div class="river-table-wrap" id="hourly-table-wrap" hidden>
+                  <table class="river-table" id="hourly-table">
+                    <caption class="visually-hidden">Hourly water level in metres for the selected station</caption>
+                    <thead>
+                      <tr><th scope="col">Hour (MYT)</th><th scope="col">Level (m)</th><th scope="col">Water-level status</th></tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- Comparison view (Requirement 6) -->
+        <section class="river-panel river-chart-panel" id="panel-comparison" role="tabpanel" aria-labelledby="tab-comparison" hidden>
+          <div class="river-panel__header">
+            <h2 class="river-panel__title" id="comparison-heading">Comparison across stations</h2>
+            <p class="river-panel__subtitle" id="comparison-scope" aria-live="polite">Latest level as a percentage of danger level, highest first</p>
+          </div>
+          <div class="river-chart river-chart--comparison" id="comparison-chart" role="group" aria-labelledby="comparison-heading"></div>
+          <div class="river-state river-state--empty" id="comparison-empty" hidden></div>
+          <div class="river-state river-state--error" id="comparison-error" role="alert" hidden>
+            <p class="river-state__text">This chart could not be displayed</p>
+          </div>
+          <p class="river-panel__text" id="comparison-text"></p>
+          <section class="river-panel__unknown" id="comparison-unknown" aria-labelledby="comparison-unknown-heading" hidden>
+            <h3 class="river-panel__subheading" id="comparison-unknown-heading">Stations with no valid river reading</h3>
+            <ul class="river-panel__unknown-list" id="comparison-unknown-list"></ul>
+          </section>
+          <button class="river-chart__toggle" id="comparison-table-toggle" type="button"
+                  aria-expanded="false" aria-controls="comparison-table-wrap">Show data table</button>
+          <div class="river-table-wrap" id="comparison-table-wrap" hidden>
+            <table class="river-table" id="comparison-table">
+              <caption class="visually-hidden">Latest level as a percentage of danger level for each listed station</caption>
+              <thead>
+                <tr><th scope="col">Station</th><th scope="col">Level (m)</th><th scope="col">Percent of danger level</th><th scope="col">Water-level status</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Legend (Requirement 2.6) -->
+        <section class="river-panel river-legend" id="river-legend" aria-labelledby="river-legend-heading">
+          <h2 class="river-panel__title" id="river-legend-heading">Water-level status</h2>
+          <ul class="river-legend__list" id="river-legend-list">
+            <!-- Normal, Alert, Warning, Danger, Unknown with colour, icon, label and rule, added by controller -->
+          </ul>
+          <p class="river-legend__note" id="river-legend-note">
+            Thresholds are suggested values approved for this project. They are not official JPS values.
+            Water-level status is separate from the Low, Moderate and High flood risk level.
+          </p>
+        </section>
+      </div>
     </main>
   </div>
+
+  <script src="data/risk-levels.js"></script>
+  <script src="data/risk-rules.js"></script>
+  <script src="data/river-status.js"></script>
+  <script src="data/locations.js"></script>
+  <script src="data/readings.js"></script>
+  <script src="data/incidents.js"></script>
+  <script src="data/river-series.js"></script>
   <script src="js/layout.js"></script>
+  <script src="js/map-utils.js"></script>
+  <script src="js/river-utils.js"></script>
+  <!-- Chart.js is vendored (no CDN). If it fails to load, the page shows the text alternative and data table. -->
+  <script src="lib/chartjs/chart.umd.js"></script>
+  <script src="js/chart-adapter.js"></script>
+  <script src="js/river.js"></script>
 </body>
 </html>

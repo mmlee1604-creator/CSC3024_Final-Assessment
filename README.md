@@ -1,4 +1,4 @@
-# Urban Flood Risk and Drainage Monitoring Dashboard
+﻿# Urban Flood Risk and Drainage Monitoring Dashboard
 
 CSC3024 Human Computer Interaction, Final Assessment. Frontend-only, high-fidelity prototype for selected flood-prone locations in Shah Alam, Selangor.
 
@@ -19,7 +19,7 @@ It combines rainfall intensity, river water level and historical flood incidents
 | Overview | `index.html` | Built (links to each section) |
 | Flood Map (Feature 1) | `map.html` | Built and interactive |
 | Rainfall (Feature 2) | `rainfall.html` | Built (Chart.js bar charts) |
-| River Levels | `river.html` | Placeholder |
+| River Levels (Feature 3) | `river.html` | Built (Chart.js line and bar charts) |
 | Flood History | `history.html` | Placeholder |
 | Risk Alerts | `alerts.html` | Placeholder |
 
@@ -49,6 +49,8 @@ css/
   layout.css        App shell (header, navigation, main area), tablet layout
   components.css    Shared components (panels, feature cards)
   map.css           Flood Map page styles (markers, risk badge, legend, search, detail panel)
+  rainfall.css      Rainfall page styles
+  river.css         River page styles (station list, detail panel, charts, legend)
 data/
   locations.js      LOCATIONS: 16 placeholder locations
   readings.js       READINGS: rainfall and river readings, keyed by location id
@@ -56,10 +58,16 @@ data/
   risk-rules.js     RISK_RULES: all risk thresholds (single place to change them)
   risk-levels.js    RISK_LEVELS: order, colour token, icon and label per level
   rainfall-series.js RAINFALL_SERIES: hourly and daily rainfall per location (Rainfall page)
+  river-status.js   RIVER_STATUS_LEVELS: order, colour token, icon, label and rule per water-level status
+  river-series.js   RIVER_SERIES: 24 hourly river levels per station (River page)
 js/
   layout.js         Shared header and navigation, rendered on every page
   map-utils.js      Pure logic (no DOM): risk calculation, search, formatting
   map.js            Flood Map controller (Leaflet, markers, legend, search, detail panel)
+  rainfall-utils.js, rainfall.js   Rainfall page logic and controller
+  river-utils.js    River page pure logic (status, trend, search, filter, chart data)
+  river.js          River page controller (station list, detail panel, charts, legend)
+  chart-adapter.js  Chart.js wrapper used by the Rainfall and River pages
 lib/leaflet/        Leaflet 1.9.4 (vendored, with images/)
 lib/chartjs/        Chart.js 4.6.2 UMD build (vendored)
 assets/             Images and icons (currently empty)
@@ -72,7 +80,7 @@ package.json        Dev-only test tooling (vitest, fast-check)
 - Plain HTML, CSS and JavaScript (vanilla JS). No framework, no build step.
 - **Leaflet 1.9.4** (classic UMD build), vendored in `lib/leaflet/` and loaded with relative paths. No CDN.
 - **OpenStreetMap** raster tiles, loaded online.
-- **Chart.js 4.6.2** (UMD build), vendored in `lib/chartjs/` and loaded with relative paths. No CDN. Used for the Rainfall page bar charts.
+- **Chart.js 4.6.2** (UMD build), vendored in `lib/chartjs/` and loaded with relative paths. No CDN. Used for the Rainfall page bar charts and the River page line and bar charts.
 - Dev only: Vitest and fast-check for tests. They are not loaded by any page.
 
 ## Mock data
@@ -148,7 +156,7 @@ Current score = max(1, 1) = 1. History is 2 points and the current score is at l
 | loc-005 | Padang Jawa Underpass | 15.9 (1) | 1.78 / 3.0 | 59% (0) | 1 (0) | Moderate |
 | loc-006 | Kota Kemuning Retention Pond | missing | 0.45 / 2.5 | 18% (0) | 1 (0) | Low (partial: rainfall missing) |
 | loc-007 | Seksyen 19 Monsoon Drain | no reading | no reading | n/a | no data | Unknown |
-| loc-008 | Seksyen 13 Industrial Drain | 42.1 (2) | 3.65 / 4.0 | 91% (2) | 5 (2) | High |
+| loc-008 | Seksyen 13 Industrial Drain | 42.1 (2) | 4.05 / 4.0 | 101% (2) | 5 (2) | High |
 | loc-009 | Taman Sri Muda Housing Area | 18.4 (1) | 2.05 / 3.5 | 59% (0) | 2 (1) | Moderate |
 | loc-010 | Seksyen 9 Canal Bridge | 3.2 (0) | 0.78 / 3.0 | 26% (0) | 0 (0) | Low |
 | loc-011 | Kampung Jawa Riverbank | 35.7 (2) | 3.28 / 3.6 | 91% (2) | 3 (1) | High |
@@ -271,6 +279,70 @@ These defaults are not yet approved by the user:
 - The 7-day window is **2024-06-02 to 2024-06-08**, with the last day partial.
 - No link from the Flood Map detail panel yet (use the URL above), locations are grouped only by `area`, and mm totals have no risk level.
 
+## River page
+
+> **Important:** the status thresholds, trend band, river names and series are **suggested assumptions and placeholder data, not official JPS values.**
+
+- **Open it:** `river.html`, or for one station `river.html?location=loc-002`. An invalid id is ignored, the highest-ratio station is preselected and a notice is shown.
+- **Features:** station list with live search (name, river, area) and filters (status, river), a detail panel (current level, status, trend, 24-hour line chart), a comparison bar chart (level as a percentage of danger level), and a status legend.
+- **Files:** `river.html`, `css/river.css`, `js/river-utils.js` (pure logic), `js/river.js` (controller), `data/river-status.js`, `data/river-series.js`, plus `RIVER_RULES` in `data/risk-rules.js`, the `river` field in `data/locations.js` and the `--color-status-*` tokens in `css/tokens.css`. Charts use `js/chart-adapter.js`.
+- **Source label:** "Source: JPS river station readings (mock data)". All stations and readings are mock data.
+
+### Water-level status is not flood risk
+
+The page shows **Water-level status** (Normal, Alert, Warning, Danger). This is a separate scale from the **Flood risk** level (Low, Moderate, High) on the Flood Map, and the two are labelled differently on screen. Status uses only the river ratio = river level / `dangerLevelM`. Flood risk also uses rainfall and incident history.
+
+| Status | Rule (ratio) | Icon | Token |
+|---|---|---|---|
+| Normal | below 70% | droplet | `--color-status-normal` |
+| Alert | 70% to 90% inclusive | bell | `--color-status-alert` |
+| Warning | above 90% and below 100% | flag | `--color-status-warning` |
+| Danger | 100% or more | alert-diamond | `--color-status-danger` |
+| Unknown | no valid river reading or no valid `dangerLevelM` | help-circle | `--color-risk-unknown` |
+
+Every status has a colour, an icon and a text label.
+
+### RIVER_RULES
+
+Set in `data/risk-rules.js`. Edit and reload; nothing else hard-codes these values.
+
+```js
+const RIVER_RULES = {
+  statusRatio: { alertMin: 0.70, warningAbove: 0.90, dangerMin: 1.00 },
+  trendSteadyBandM: 0.05
+};
+```
+
+### Trend rule
+
+The trend compares the latest reading with the reading 1 hour earlier. A change above +0.05 m is **Rising**, below -0.05 m is **Receding**, otherwise **Steady**. If either reading is missing the page shows "Trend unavailable". Levels are rounded to centimetres before comparing, so exactly 0.05 m is Steady.
+
+### Mock series: `data/river-series.js`
+
+`RIVER_SERIES` is keyed by location id. Each entry has `hourly`: 24 items `{ timestamp, levelM }`, one hour apart, ending at the station's `READINGS` river timestamp, with the last value equal to `READINGS.riverLevelMetres`. `null` is a missing hour and is drawn as a gap, never as 0. loc-007, loc-012 and loc-015 have no entry.
+
+### Expected statuses
+
+| Status | Count | Stations |
+|---|---|---|
+| Normal | 8 | loc-001, 004, 005, 006, 009, 010, 013, 014 |
+| Alert | 2 | loc-003 (89%), loc-016 (73%) |
+| Warning | 2 | loc-002 (95%), loc-011 (91%) |
+| Danger | 1 | loc-008 (101%) |
+| Unknown | 3 | loc-007, loc-012, loc-015 |
+
+loc-008's river reading was raised from 3.65 m to 4.05 m (user-approved) so one station shows Danger. It was already High risk, so the Flood Map counts stay Low 5, Moderate 4, High 5, Unknown 2.
+
+### Assumptions pending approval
+
+These defaults are not yet approved by the user:
+
+- **R-1:** the series shape above, with a `river` field on each location.
+- **R-2:** hourly chart is a line chart with Alert, Warning and Danger reference lines.
+- **R-3:** the comparison chart shows level as a percentage of `dangerLevelM`.
+- **R-4:** search by name, river and area, with status and river filters.
+- **R-6:** no link from the Flood Map yet, use the deep link above.
+- **R-9:** river names (Sungai Klang, Sungai Damansara, Sungai Rasau, Sungai Kandis, Sungai Kuyoh, Parit Bukit Raja) are placeholder groupings, not surveyed.
 ## Accessibility notes
 
 - Risk is shown with colour, icon and text label together, never colour alone.
@@ -298,7 +370,7 @@ npm test
 ## Assumptions and limits
 
 - The risk thresholds, risk colours, icons, locations and mock data are **user-approved suggested assumptions and placeholders. They are not official JPS (Department of Irrigation and Drainage) or MET Malaysia values**, and location names and coordinates are not surveyed data.
-- The Flood Map and Rainfall features are built. River Levels, Flood History and Risk Alerts pages are placeholders until their requirements are written in `.kiro/steering/features.md`.
+- The Flood Map, Rainfall and River features are built. Flood History and Risk Alerts pages are placeholders until their requirements are written in `.kiro/steering/features.md`.
 - The Rainfall page thresholds (Sudden_Increase rise of 10 mm/h) and series in `data/rainfall-series.js` are suggested assumptions, not official values.
 - Map background tiles are the only thing that needs an internet connection.
 - Map tiles are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

@@ -44,7 +44,7 @@ const READINGS = {
   "loc-008": {
     rainfallMmPerHour: 42.1,
     rainfallTimestamp: "2024-06-08T14:30:00+08:00",
-    riverLevelMetres: 3.65,
+    riverLevelMetres: 4.05,
     riverLevelTimestamp: "2024-06-08T14:25:00+08:00",
   },
   "loc-009": {

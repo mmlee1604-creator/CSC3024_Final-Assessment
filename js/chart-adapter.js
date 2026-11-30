@@ -10,13 +10,22 @@
 
 // In the browser the helpers are globals from js/rainfall-utils.js. In Node they come from require().
 var CHART_UTILS =
-  typeof getChartTextAlternative !== "undefined"
+  typeof formatAmountMm !== "undefined" && typeof isValidRainfall !== "undefined"
     ? {
         getChartTextAlternative: getChartTextAlternative,
         formatAmountMm: formatAmountMm,
         formatIntensity: formatIntensity,
         isValidRainfall: isValidRainfall,
         RAIN_NO_DATA_TEXT: RAIN_NO_DATA_TEXT
+      }
+    : typeof require === "undefined"
+    ? {
+        // River page: rainfall-utils.js is not loaded, and only the river chart kinds are drawn.
+        getChartTextAlternative: function () { return ""; },
+        formatAmountMm: function (v) { return String(v); },
+        formatIntensity: function (v) { return String(v); },
+        isValidRainfall: function (v) { return typeof v === "number" && isFinite(v) && v >= 0; },
+        RAIN_NO_DATA_TEXT: "No data"
       }
     : (function () {
         var u = require("./rainfall-utils.js");
@@ -94,6 +103,7 @@ function escapeChartText(value) {
 // Normalises the three chart-data shapes to { kind, rows, unit } where each row is
 // { label, value (number|null), text, extra }. Missing values are shown as "No data", never 0.
 function nullAdapterRows(chartData) {
+  if (isRiverChartData(chartData)) return riverNullRows(chartData);
   var entries = Array.isArray(chartData) ? chartData : chartData && chartData.entries;
   if (Array.isArray(entries)) {
     return {
@@ -125,20 +135,126 @@ function nullAdapterRows(chartData) {
   };
 }
 
+// ---------- River chart kinds (river-monitoring task 5.1) ----------
+// chartData.kind "riverHourly" or "riverComparison" (built by js/river-utils.js).
+// Missing values stay null and show as "No data". They are never drawn or listed as 0.
+
+var RIVER_NO_DATA_TEXT = "No data";
+
+function isRiverChartData(chartData) {
+  return !!chartData && (chartData.kind === "riverHourly" || chartData.kind === "riverComparison");
+}
+
+function riverIsNumber(v) {
+  return typeof v === "number" && isFinite(v);
+}
+
+function riverCapitalise(text) {
+  var s = String(text === null || text === undefined ? "" : text);
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+function riverLevelText(v) {
+  return riverIsNumber(v) ? v.toFixed(2) + " m" : RIVER_NO_DATA_TEXT;
+}
+
+function riverPercentText(v) {
+  return riverIsNumber(v) ? v.toFixed(1) + "%" : RIVER_NO_DATA_TEXT;
+}
+
+// Reads a level from a number or from an object such as { levelM }.
+function riverPickLevel(value) {
+  if (riverIsNumber(value)) return value;
+  return value && riverIsNumber(value.levelM) ? value.levelM : null;
+}
+
+function riverStatusText(status) {
+  if (status && typeof status === "object") return riverCapitalise(status.label || status.key || "");
+  return riverCapitalise(status);
+}
+
+function riverSummary(chartData, name) {
+  if (chartData.kind === "riverHourly") {
+    var station = chartData.stationName || name || "this station";
+    var pts = Array.isArray(chartData.points) ? chartData.points : [];
+    var valid = pts.filter(function (p) { return riverIsNumber(p.levelM); });
+    if (valid.length === 0) return station + ": no river level data for the last 24 hours.";
+    var latest = riverPickLevel(chartData.latest);
+    if (latest === null) latest = valid[valid.length - 1].levelM;
+    var status = (chartData.latest && chartData.latest.status) || valid[valid.length - 1].status || "";
+    var peak = riverPickLevel(chartData.peak);
+    if (peak === null) peak = Math.max.apply(null, valid.map(function (p) { return p.levelM; }));
+    var trend = chartData.trend;
+    var trendText = trend && typeof trend === "object" ? (trend.label || trend.direction) : trend;
+    var text = station + ": latest river level " + riverLevelText(latest);
+    if (status) text += ", status " + riverStatusText(status);
+    text += ". Peak in the last 24 hours " + riverLevelText(peak) + ".";
+    if (trendText) text += " Trend: " + String(trendText).toLowerCase() + ".";
+    return text;
+  }
+  var bars = Array.isArray(chartData.bars) ? chartData.bars : [];
+  var unknown = Array.isArray(chartData.unknown) ? chartData.unknown : [];
+  var s = "River level as a percentage of danger level for " + (bars.length + unknown.length) + " stations.";
+  if (bars.length > 0) {
+    s += " " + bars.map(function (b) {
+      return b.name + " " + riverPercentText(b.ratioPercent) + ", " + (b.statusLabel || riverStatusText(b.status));
+    }).join("; ") + ".";
+  }
+  if (unknown.length > 0) {
+    s += " No river reading: " + unknown.map(function (u) { return u.name; }).join(", ") + ".";
+  }
+  return s;
+}
+
+// Rows for the text table: { label, value, text, extra }.
+function riverNullRows(chartData) {
+  if (chartData.kind === "riverHourly") {
+    return {
+      kind: "riverHourly",
+      rows: (Array.isArray(chartData.points) ? chartData.points : []).map(function (p) {
+        var ok = riverIsNumber(p.levelM);
+        return {
+          label: p.label,
+          value: ok ? p.levelM : null,
+          text: ok ? riverLevelText(p.levelM) : RIVER_NO_DATA_TEXT,
+          extra: ok && p.status ? riverStatusText(p.status) : null
+        };
+      })
+    };
+  }
+  var rows = (Array.isArray(chartData.bars) ? chartData.bars : []).map(function (b) {
+    var ok = riverIsNumber(b.ratioPercent);
+    return {
+      label: b.name,
+      value: ok ? b.ratioPercent : null,
+      text: ok ? riverPercentText(b.ratioPercent) + " (" + riverLevelText(b.levelM) + ")" : RIVER_NO_DATA_TEXT,
+      extra: b.statusLabel || riverStatusText(b.status)
+    };
+  });
+  (Array.isArray(chartData.unknown) ? chartData.unknown : []).forEach(function (u) {
+    rows.push({ label: u.name, value: null, text: "No river reading", extra: "Unknown" });
+  });
+  return { kind: "riverComparison", rows: rows };
+}
 var NULL_ADAPTER_HEADERS = {
   hourly: ["Hour (MYT)", "Rainfall intensity"],
   daily: ["Day", "Rainfall amount"],
-  comparison: ["Location", "Rainfall"]
+  comparison: ["Location", "Rainfall"],
+  riverHourly: ["Hour (MYT)", "Water level (m)", "Water-level status"],
+  riverComparison: ["Station", "Level (% of danger level)", "Water-level status"]
 };
 
 // Builds the markup for the text alternative: one summary sentence and one table.
 // Classes match css/rainfall.css (rainfall-chart__alt, rainfall-chart__alt-scroll, rainfall-table).
 function buildNullAdapterMarkup(chartData, options) {
   var locationName = options && options.locationName;
-  var summary = CHART_UTILS.getChartTextAlternative(chartData, locationName);
+  var summary = isRiverChartData(chartData)
+    ? riverSummary(chartData, locationName)
+    : CHART_UTILS.getChartTextAlternative(chartData, locationName);
   var model = nullAdapterRows(chartData);
   var headers = NULL_ADAPTER_HEADERS[model.kind];
-  var hasLevel = model.kind === "comparison" && model.rows.some(function (r) { return r.extra; });
+  var isRiver = model.kind === "riverHourly" || model.kind === "riverComparison";
+  var hasLevel = (model.kind === "comparison" || isRiver) && model.rows.some(function (r) { return r.extra; });
 
   var html = '<div class="rainfall-chart__alt">';
   html += '<p class="rainfall-chart__alt-summary">' + escapeChartText(summary) + "</p>";
@@ -148,7 +264,7 @@ function buildNullAdapterMarkup(chartData, options) {
       escapeChartText(summary) + "</caption><thead><tr>";
     html += '<th scope="col">' + escapeChartText(headers[0]) + "</th>";
     html += '<th scope="col" class="rainfall-table__num">' + escapeChartText(headers[1]) + "</th>";
-    if (hasLevel) html += '<th scope="col">Level</th>';
+    if (hasLevel) html += '<th scope="col">' + escapeChartText(headers[2] || "Level") + "</th>";
     html += "</tr></thead><tbody>";
     model.rows.forEach(function (row, index) {
       html += '<tr data-point-index="' + index + '">';
@@ -373,7 +489,7 @@ function chartJsNotify(state, type, index) {
   state.callback({
     type: type,
     index: index,
-    point: model ? { label: model.labels[index], value: model.values[index], text: model.texts[index] } : null
+    point: model ? { label: model.labels[index], value: model.values[index], text: model.texts[index], id: model.ids ? model.ids[index] : undefined } : null
   });
 }
 
@@ -410,8 +526,14 @@ function chartJsBindKeyboard(state, canvas) {
     var n = state.model ? state.model.values.length : 0;
     if (n === 0) return;
     var i = state.focusIndex >= 0 ? state.focusIndex : 0;
-    var horizontal = state.model.kind === "comparison";
+    var horizontal = state.model.kind === "comparison" || state.model.horizontal === true;
     var next = i;
+    if (state.model.activatable && (event.key === "Enter" || event.key === " ")) {
+      event.preventDefault();
+      state.lastIndex = -1;
+      chartJsNotify(state, "click", i);
+      return;
+    }
     if (event.key === "ArrowRight" || (horizontal && event.key === "ArrowDown")) next = Math.min(n - 1, i + 1);
     else if (event.key === "ArrowLeft" || (horizontal && event.key === "ArrowUp")) next = Math.max(0, i - 1);
     else if (event.key === "Home") next = 0;
@@ -422,6 +544,209 @@ function chartJsBindKeyboard(state, canvas) {
   });
 }
 
+// ---------- River charts (task 5.1) ----------
+
+var RIVER_STATUS_TOKEN_PREFIX = "--color-status-";
+
+// Plugin: dashed reference lines with text labels. Kept apart from rainfallReferenceLines.
+// opts.axis "y" draws horizontal lines (hourly chart); "x" draws vertical lines (comparison chart).
+var riverReferenceLinesPlugin = {
+  id: "riverReferenceLines",
+  afterDatasetsDraw: function (chart, args, opts) {
+    if (!opts || !opts.lines || !opts.lines.length) return;
+    var scale = chart.scales[opts.axis];
+    var area = chart.chartArea;
+    var ctx = chart.ctx;
+    if (!scale) return;
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.font = "12px sans-serif";
+    opts.lines.forEach(function (line, i) {
+      var px = scale.getPixelForValue(line.value);
+      var colour = line.colour || opts.colour;
+      ctx.strokeStyle = colour;
+      ctx.fillStyle = colour;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      if (opts.axis === "y") {
+        if (px < area.top || px > area.bottom) return;
+        ctx.moveTo(area.left, px);
+        ctx.lineTo(area.right, px);
+      } else {
+        if (px < area.left || px > area.right) return;
+        ctx.moveTo(px, area.top);
+        ctx.lineTo(px, area.bottom);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      var label = line.label || String(line.value);
+      if (opts.axis === "y") {
+        ctx.textAlign = "right";
+        ctx.fillText(label, area.right - 4, px - 4);
+      } else {
+        ctx.textAlign = "left";
+        ctx.fillText(label, Math.min(px + 4, area.right - ctx.measureText(label).width), area.top + 12 + (i % 3) * 14);
+      }
+    });
+    ctx.restore();
+  }
+};
+
+// Builds { kind, horizontal, labels, ids, values, texts, pointColours, lines, axisMax, axisTitle, colours }.
+function chartJsBuildRiverModel(chartData, options) {
+  var colours = chartJsResolveColours(options && options.colours);
+  var rows = riverNullRows(chartData).rows;
+  var model = {
+    kind: chartData.kind,
+    horizontal: chartData.kind === "riverComparison",
+    activatable: chartData.kind === "riverComparison",
+    labels: [],
+    ids: null,
+    values: [],
+    texts: [],
+    pointColours: [],
+    lines: [],
+    axisMax: undefined,
+    axisTitle: "",
+    colours: colours
+  };
+  function lineColour(token) {
+    return (isCssCustomPropertyName(token) && chartJsResolveToken(token)) || colours.reference;
+  }
+
+  if (chartData.kind === "riverHourly") {
+    var pts = Array.isArray(chartData.points) ? chartData.points : [];
+    model.axisTitle = "River level (m)";
+    pts.forEach(function (p, i) {
+      var ok = riverIsNumber(p.levelM);
+      model.labels.push(p.label);
+      model.values.push(ok ? p.levelM : null);
+      model.texts.push(ok
+        ? p.label + ": " + riverLevelText(p.levelM) + ", " + riverStatusText(p.status || "")
+        : p.label + ": " + RIVER_NO_DATA_TEXT);
+      var token = p.status && !(typeof p.status === "object") ? RIVER_STATUS_TOKEN_PREFIX + p.status : "";
+      model.pointColours.push((token && chartJsResolveToken(token)) || colours.series);
+    });
+    var refs = Array.isArray(chartData.referenceLines) ? chartData.referenceLines : [];
+    model.lines = refs.filter(function (r) { return riverIsNumber(r.valueM); }).map(function (r) {
+      return { value: r.valueM, label: r.label, colour: lineColour(r.colourToken) };
+    });
+    // The y axis must reach the Danger line and every reading, with headroom.
+    var top = model.lines.concat(model.values.filter(riverIsNumber).map(function (v) { return { value: v }; }))
+      .reduce(function (m, l) { return Math.max(m, l.value); }, 0);
+    var yMax = riverIsNumber(chartData.yMaxM) ? chartData.yMaxM : 0;
+    model.axisMax = Math.max(yMax, top * 1.05);
+    return model;
+  }
+
+  var bars = Array.isArray(chartData.bars) ? chartData.bars : [];
+  model.ids = [];
+  model.axisTitle = "River level (% of danger level)";
+  bars.forEach(function (b, i) {
+    model.ids.push(b.id);
+    model.labels.push(b.name);
+    model.values.push(riverIsNumber(b.ratioPercent) ? b.ratioPercent : null);
+    model.texts.push(rows[i].label + ": " + rows[i].text + ", " + rows[i].extra);
+    model.pointColours.push((isCssCustomPropertyName(b.colourToken) && chartJsResolveToken(b.colourToken)) || colours.bar);
+  });
+  var lines = Array.isArray(chartData.referenceLines) ? chartData.referenceLines : [];
+  model.lines = lines.filter(function (r) { return riverIsNumber(r.percent); }).map(function (r) {
+    return { value: r.percent, label: r.label, colour: lineColour(RIVER_STATUS_TOKEN_PREFIX + r.key) };
+  });
+  var topPct = model.lines.concat(model.values.filter(riverIsNumber).map(function (v) { return { value: v }; }))
+    .reduce(function (m, l) { return Math.max(m, l.value); }, 0);
+  model.axisMax = Math.max(100 * 1.1, topPct * 1.1);
+  return model;
+}
+
+function chartJsRenderRiver(container, chartData, options) {
+  var state = chartJsGetState(container);
+  var model = chartJsBuildRiverModel(chartData, options);
+  var c = model.colours;
+  var horizontal = model.horizontal;
+  var summary = riverSummary(chartData, options && options.locationName);
+
+  container.innerHTML = "";
+  var wrap = document.createElement("div");
+  wrap.className = "rainfall-chart__canvas-wrap";
+  wrap.style.position = "relative";
+  wrap.style.height = horizontal ? Math.max(220, model.values.length * 28 + 70) + "px" : "300px";
+  var canvas = document.createElement("canvas");
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("tabindex", "0");
+  canvas.setAttribute("aria-label", summary + " Use the arrow keys to move between " +
+    (horizontal ? "bars. Press Enter to select a station." : "points.") + " A data table follows.");
+  wrap.appendChild(canvas);
+  container.appendChild(wrap);
+  var alt = document.createElement("div");
+  alt.innerHTML = buildNullAdapterMarkup(chartData, options);
+  container.appendChild(alt);
+
+  var valueAxis = {
+    beginAtZero: true,
+    max: model.axisMax,
+    title: { display: true, text: model.axisTitle, color: c.muted },
+    ticks: { color: c.muted },
+    grid: { color: c.grid }
+  };
+  var labelAxis = { ticks: { color: c.muted, autoSkip: !horizontal, maxRotation: 45 }, grid: { display: horizontal ? false : true, color: c.grid } };
+
+  state.model = model;
+  state.canvas = canvas;
+  state.focusIndex = -1;
+  state.lastIndex = -1;
+
+  var dataset = horizontal
+    ? { label: model.axisTitle, data: model.values, backgroundColor: model.pointColours, borderWidth: 0, maxBarThickness: 28 }
+    : {
+        label: model.axisTitle,
+        data: model.values,
+        spanGaps: false,
+        borderColor: c.series,
+        backgroundColor: c.series,
+        borderWidth: 2,
+        tension: 0,
+        pointRadius: 4,
+        pointHoverRadius: 6,
+        pointBackgroundColor: model.pointColours,
+        pointBorderColor: c.surface
+      };
+
+  state.chart = new Chart(canvas, {
+    type: horizontal ? "bar" : "line",
+    data: { labels: model.labels, datasets: [dataset] },
+    options: {
+      indexAxis: horizontal ? "y" : "x",
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      spanGaps: false,
+      onHover: function (event, elements) {
+        if (elements && elements.length) chartJsNotify(state, "hover", elements[0].index);
+      },
+      onClick: function (event, elements) {
+        if (!model.activatable || !elements || !elements.length) return;
+        state.focusIndex = elements[0].index;
+        state.lastIndex = -1;
+        chartJsNotify(state, "click", elements[0].index);
+      },
+      scales: horizontal ? { x: valueAxis, y: labelAxis } : { x: labelAxis, y: valueAxis },
+      plugins: {
+        legend: { display: false },
+        riverReferenceLines: { lines: model.lines, colour: c.reference, axis: horizontal ? "x" : "y" },
+        tooltip: {
+          enabled: true,
+          callbacks: {
+            title: function () { return ""; },
+            label: function (item) { return model.texts[item.dataIndex]; }
+          }
+        }
+      }
+    },
+    plugins: [riverReferenceLinesPlugin]
+  });
+  chartJsBindKeyboard(state, canvas);
+}
 var ChartJsAdapter = {
   render: function (container, chartData, options) {
     if (typeof Chart === "undefined") throw new Error("Chart.js is not loaded");
@@ -430,6 +755,10 @@ var ChartJsAdapter = {
     var callback = state.callback;
     ChartJsAdapter.destroy(container);
     state.callback = callback;
+    if (isRiverChartData(chartData)) {
+      chartJsRenderRiver(container, chartData, options);
+      return;
+    }
 
     var model = chartJsBuildModel(chartData, options);
     var c = model.colours;
