@@ -111,7 +111,7 @@ const RAINFALL_SERIES = {
       { timestamp: "2024-06-08T11:25:00+08:00", amountMm: 3.4 },
       { timestamp: "2024-06-08T12:25:00+08:00", amountMm: 3.9 },
       { timestamp: "2024-06-08T13:25:00+08:00", amountMm: 4.0 },
-      { timestamp: "2024-06-08T14:25:00+08:00", amountMm: 31.2 },
+      { timestamp: "2024-06-08T14:25:00+08:00", amountMm: 28.6 },
     ],
     daily: [
       { date: "2024-06-02", amountMm: 46.6 },
@@ -120,7 +120,7 @@ const RAINFALL_SERIES = {
       { date: "2024-06-05", amountMm: 27.8 },
       { date: "2024-06-06", amountMm: 59.1 },
       { date: "2024-06-07", amountMm: 34.0 },
-      { date: "2024-06-08", amountMm: 58.1, partial: true },
+      { date: "2024-06-08", amountMm: 55.5, partial: true },
     ],
   },
   "loc-004": {
@@ -491,7 +491,7 @@ const RAINFALL_SERIES = {
       { timestamp: "2024-06-08T11:15:00+08:00", amountMm: 3.1 },
       { timestamp: "2024-06-08T12:15:00+08:00", amountMm: 3.6 },
       { timestamp: "2024-06-08T13:15:00+08:00", amountMm: 3.6 },
-      { timestamp: "2024-06-08T14:15:00+08:00", amountMm: 9.8 },
+      { timestamp: "2024-06-08T14:15:00+08:00", amountMm: 10.6 },
     ],
     daily: [
       { date: "2024-06-02", amountMm: 13.9 },
@@ -500,7 +500,7 @@ const RAINFALL_SERIES = {
       { date: "2024-06-05", amountMm: 6.2 },
       { date: "2024-06-06", amountMm: 19.0 },
       { date: "2024-06-07", amountMm: 8.8 },
-      { date: "2024-06-08", amountMm: 58.1, partial: true },
+      { date: "2024-06-08", amountMm: 58.9, partial: true },
     ],
   },
   "loc-016": {

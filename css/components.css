@@ -1,4 +1,4 @@
-﻿/* Reusable components */
+/* Reusable components */
 
 /* Navigation link */
 .nav-link {
@@ -23,26 +23,6 @@
 }
 .nav-link__icon { width: 22px; height: 22px; flex: none; }
 
-/* Feature card (used on the overview page) */
-.feature-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-5);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  color: var(--color-text);
-  text-decoration: none;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.feature-card:hover { border-color: var(--color-brand); box-shadow: 0 3px 8px rgba(27, 39, 51, 0.18); }
-.feature-card:active { background: var(--color-brand-tint); }
-.feature-card__icon { width: 32px; height: 32px; color: var(--color-brand); }
-.feature-card__title { font-size: var(--font-size-lg); }
-.feature-card__question { color: var(--color-text-muted); flex: 1; }
-.feature-card__action { font-weight: 600; color: var(--color-brand); }
 
 /* Panel for page content */
 .panel {

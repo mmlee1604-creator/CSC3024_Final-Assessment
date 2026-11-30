@@ -366,7 +366,7 @@ function alertBuildLinks(id) {
     rainfall: "rainfall.html?location=" + id,
     river: "river.html?location=" + id,
     history: "history.html?location=" + id,
-    map: "map.html"
+    map: "index.html"
   };
 }
 

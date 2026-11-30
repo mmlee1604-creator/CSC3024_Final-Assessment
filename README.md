@@ -1,4 +1,4 @@
-﻿# Urban Flood Risk and Drainage Monitoring Dashboard
+# Urban Flood Risk and Drainage Monitoring Dashboard
 
 CSC3024 Human Computer Interaction, Final Assessment. Frontend-only, high-fidelity prototype for selected flood-prone locations in Shah Alam, Selangor.
 
@@ -16,8 +16,7 @@ It combines rainfall intensity, river water level and historical flood incidents
 
 | Page | File | Status |
 |---|---|---|
-| Overview | `index.html` | Built (links to each section) |
-| Flood Map (Feature 1) | `map.html` | Built and interactive |
+| Flood Map (Feature 1) | `index.html` (home page) | Built and interactive |
 | Rainfall (Feature 2) | `rainfall.html` | Built (Chart.js bar charts) |
 | River Levels (Feature 3) | `river.html` | Built (Chart.js line and bar charts) |
 | Flood History (Feature 4) | `history.html` | Built (filters, table, map, Chart.js bar charts) |
@@ -29,7 +28,7 @@ All data is mock data. There is no backend, database or login.
 
 Either option works. No build step and no install are needed to view the prototype.
 
-1. **Double-click `index.html`** (or `map.html`) to open it in a browser.
+1. **Double-click `index.html`** (the Flood Map) to open it in a browser.
 2. **Or use a simple static server** from the project root, for example:
    - `python -m http.server 8000`, then open `http://localhost:8000/`
    - `npx serve .`
@@ -41,7 +40,7 @@ Data files are plain `.js` files that define globals and are loaded with `<scrip
 ## Folder structure
 
 ```
-index.html, map.html, rainfall.html,   Pages (one file per page)
+index.html, rainfall.html,   Pages (one file per page)
 river.html, history.html, alerts.html
 css/
   tokens.css        Design tokens: colours (incl. risk colours), spacing, type, layout sizes
@@ -159,9 +158,9 @@ Current score = max(1, 1) = 1. History is 2 points and the current score is at l
 |---|---|---|---|---|---|---|
 | loc-001 | Seksyen 7 Low-Lying Zone | 12.3 (1) | 1.25 / 2.0 | 63% (0) | 2 (1) | Moderate |
 | loc-002 | Seksyen 25 Riverside | 38.6 (2) | 3.42 / 3.6 | 95% (2) | 4 (2) | High |
-| loc-003 | Kampung Melayu Subang | 31.2 (2) | 3.10 / 3.5 | 89% (1) | 3 (1) | High |
+| loc-003 | Kampung Melayu Subang | 28.6 (1) | 3.10 / 3.5 | 89% (1) | 4 (2) | High (history raised Moderate to High) |
 | loc-004 | Bukit Jelutong Drain Outlet | 4.8 (0) | 0.62 / 3.0 | 21% (0) | 0 (0) | Low |
-| loc-005 | Padang Jawa Underpass | 15.9 (1) | 1.78 / 3.0 | 59% (0) | 1 (0) | Moderate |
+| loc-005 | Padang Jawa Underpass | 15.9 (1) | 1.78 / 3.0 | 59% (0) | 4 (2) | High (history raised Moderate to High) |
 | loc-006 | Kota Kemuning Retention Pond | missing | 0.45 / 2.5 | 18% (0) | 1 (0) | Low (partial: rainfall missing) |
 | loc-007 | Seksyen 19 Monsoon Drain | no reading | no reading | n/a | no data | Unknown |
 | loc-008 | Seksyen 13 Industrial Drain | 42.1 (2) | 4.05 / 4.0 | 101% (2) | 5 (2) | High |
@@ -171,10 +170,10 @@ Current score = max(1, 1) = 1. History is 2 points and the current score is at l
 | loc-012 | Bukit Raja Culvert | no reading | no reading | n/a | no data | Unknown |
 | loc-013 | Seksyen 32 Stormwater Channel | 14.6 (1) | 1.92 / 3.0 | 64% (0) | 1 (0) (a 2018 incident is outside the window) | Moderate |
 | loc-014 | Seksyen 2 Lake Gardens Outlet | 6.1 (0) | 0.55 / 2.5 | 22% (0) | 0 (0) | Low |
-| loc-015 | Seksyen 27 Low Road | 9.8 (0) | `"n/a"` | n/a | 4 (2), cannot raise a score of 0 | Low (partial: river missing) |
+| loc-015 | Seksyen 27 Low Road | 10.6 (1) | `"n/a"` | n/a | 4 (2) | High (partial: river missing; history raised Moderate to High) |
 | loc-016 | Alam Impian Flood Pocket | 20.3 (1) | 2.20 / 3.0 | 73% (1) | 4 (2) | High (history raised Moderate to High) |
 
-Points are shown in brackets. Totals shown in the Risk levels legend: **Low 5, Moderate 4, High 5, Unknown 2**, with 2 partial-data cases (loc-006 and loc-015).
+Points are shown in brackets. Totals shown in the Risk levels legend: **Low 4, Moderate 3, High 7, Unknown 2**, with 2 partial-data cases (loc-006 and loc-015). History raises the level in 4 locations: loc-003, 005, 015 and 016.
 
 ## Risk colours, icons and labels
 
@@ -243,7 +242,7 @@ Shown in the detail panel under the risk badge. It lists:
 - **Rainfall:** the reading and its points (0, 1, 2 or n/a)
 - **River level:** the reading as a percentage of the danger level (for example "73% of danger level 3.00 m") and its points
 - **History:** the number of incidents in the last 5 years and its points
-- a sentence saying whether history raised the level (for example "History raised the level from Moderate to High") or did not change it
+- a sentence saying whether history raised the level (for example "History raised the level from Moderate to High") or why it did not (for example "History is also High, but the level is already at the maximum", or "History did not raise the level: 4 or more incidents are needed")
 - notes for partial data, or "Insufficient data to calculate risk" for Unknown
 
 ## Rainfall page
@@ -264,7 +263,7 @@ Shown in the detail panel under the risk badge. It lists:
 | `daily` | 7 items `{ date: "YYYY-MM-DD", amountMm }`, 2024-06-02 to 2024-06-08 |
 | `station` | `{ id, name }`, a **placeholder** nearby station label (see below) |
 
-`null` is missing data and is never plotted or counted as zero. The last hourly value matches `READINGS`, and the 2024-06-08 daily value is the sum of that day's 15 hourly values (a partial day to 14:30 MYT). The 06-08 values were lowered: they are now 57.7 to 58.1 mm for 13 locations and 37.7 mm for loc-010. loc-006 has a missing last hour. loc-007 and loc-012 have no entries, so they show "No station data".
+`null` is missing data and is never plotted or counted as zero. The last hourly value matches `READINGS`, and the 2024-06-08 daily value is the sum of that day's 15 hourly values (a partial day to 14:30 MYT). The 06-08 values were lowered: they are now 55.5 to 58.9 mm for 13 locations and 37.7 mm for loc-010. loc-006 has a missing last hour. loc-007 and loc-012 have no entries, so they show "No station data".
 
 ### Stations, source and last updated
 
@@ -278,7 +277,7 @@ Shown in the detail panel under the risk badge. It lists:
 
 A Sudden_Increase is a rise of at least **10 mm/h hour over hour** (absolute, user-approved). It is set in `RAINFALL_RULES.suddenIncreaseMinRiseMmPerHour` in `data/risk-rules.js`. Edit it there and reload. It is only checked when both hours have valid data.
 
-In the mock data, the final hour (13:30 to 14:30 MYT) shows a Sudden_Increase for 7 locations: loc-002 (+35.5), loc-003 (+27.2), loc-008 (+39.7), loc-009 (+12.3), loc-011 (+32.2), loc-013 (+11.2) and loc-016 (+14.4 mm/h). loc-001 (+8.7), loc-005 (+9.3) and loc-015 (+6.2) stay below the 10 mm/h rise. loc-006 has no final-hour value, so it is not checked.
+In the mock data, the final hour (13:30 to 14:30 MYT) shows a Sudden_Increase for 7 locations: loc-002 (+35.5), loc-003 (+24.6), loc-008 (+39.7), loc-009 (+12.3), loc-011 (+32.2), loc-013 (+11.2) and loc-016 (+14.4 mm/h). loc-001 (+8.7), loc-005 (+9.3) and loc-015 (+7.0) stay below the 10 mm/h rise. loc-006 has no final-hour value, so it is not checked.
 
 ### Assumptions pending approval
 
@@ -339,7 +338,7 @@ The trend compares the latest reading with the reading 1 hour earlier. A change 
 | Danger | 1 | loc-008 (101%) |
 | Unknown | 3 | loc-007, loc-012, loc-015 |
 
-loc-008's river reading was raised from 3.65 m to 4.05 m (user-approved) so one station shows Danger. It was already High risk, so the Flood Map counts stay Low 5, Moderate 4, High 5, Unknown 2.
+loc-008's river reading was raised from 3.65 m to 4.05 m (user-approved) so one station shows Danger. It was already High risk, so that change did not alter the risk counts.
 
 ### Assumptions pending approval
 
@@ -359,7 +358,7 @@ These defaults are not yet approved by the user:
 - **Open it:** `history.html`, or for one location `history.html?location=loc-002`. The value must exactly match a location id. Any other value (for example `?location=bad`) shows All locations with a notice.
 - **What it shows:** filters (start date, end date, presets, location), an active-filters line, a summary (incident count, locations affected, most recent incident, source), a sortable and paged incident table (10 rows per page), a Leaflet map with one pin per location, a Monthly chart (incidents per calendar month) and a Period comparison (monsoon periods). All five views are built from the same filtered list, so their totals always agree.
 - **Files:** `history.html`, `css/history.css`, `js/history-utils.js` (pure logic), `js/history.js` (controller), `data/history-periods.js`, `HISTORY_RULES` in `data/risk-rules.js`, the extended `data/incidents.js`, and the `--color-incident`, `--color-monsoon-*` and `--pattern-monsoon-*` tokens in `css/tokens.css`. Charts use `js/chart-adapter.js` (chart kinds `historyMonthly` and `historyPeriods`).
-- **Risk is unchanged.** The page does not call `calculateRiskLevel`. The older incidents are all dated before 2019-06-08, outside the 5-year risk window, so the Flood Map counts stay Low 5, Moderate 4, High 5, Unknown 2.
+- **Risk is unchanged.** The page does not call `calculateRiskLevel`. The extra older incidents are all dated before 2019-06-08, outside the 5-year risk window, so they do not affect the Flood Map. Incidents dated 2019-06-08 or later count towards the Flood Map risk level.
 - **Colour:** incident pins and monsoon periods use their own tokens, not the risk or water-level status colours. Each monsoon period has a colour, a pattern (diagonal, dots, cross), an icon and a text label.
 - **Missing values:** a field that was not recorded is `null` and shown as "Not recorded". It is never counted as 0 and is sorted last in numeric columns.
 - **Skipped records:** an incident with an unknown location id or a missing or impossible date is left out of every view. The summary shows how many were skipped.
@@ -431,7 +430,7 @@ None of H-1 to H-8 has been approved by the user. They are implemented as propos
 
 - **Open it:** `alerts.html`, or for one location `alerts.html?location=loc-002`. If that location is not an Active_Alert, the page switches to the "All locations" view so it can be selected. An unknown id is ignored.
 - **What it shows:** a severity overview (Active_Alert total, count per risk level, legend, last updated, source label), an Immediate_Attention_List of High alerts, a toolbar (View tabs, severity filter, flag filter, filter labels, Reset filters), a filterable Alert_List, a detail panel with the contributing factors and "Why this level", and a flagged-locations summary.
-- **Files:** `alerts.html`, `css/alerts.css`, `js/alerts-utils.js` (pure logic), `js/flag-store.js` (flag persistence), `js/alerts.js` (controller). No existing file was changed. Risk comes from `calculateRiskLevel` in `js/map-utils.js`, so the counts stay Low 5, Moderate 4, High 5, Unknown 2 (9 Active_Alerts).
+- **Files:** `alerts.html`, `css/alerts.css`, `js/alerts-utils.js` (pure logic), `js/flag-store.js` (flag persistence), `js/alerts.js` (controller). No existing file was changed. Risk comes from `calculateRiskLevel` in `js/map-utils.js`, so the counts are Low 4, Moderate 3, High 7, Unknown 2 (10 Active_Alerts).
 - **Source label:** "Source: calculated from rainfall, river level and incident records (mock data)".
 
 ### Active_Alert rule

@@ -16,7 +16,7 @@ const READINGS = {
     riverLevelTimestamp: "2024-06-08T14:30:00+08:00",
   },
   "loc-003": {
-    rainfallMmPerHour: 31.2,
+    rainfallMmPerHour: 28.6,
     rainfallTimestamp: "2024-06-08T14:25:00+08:00",
     riverLevelMetres: 3.1,
     riverLevelTimestamp: "2024-06-08T14:20:00+08:00",
@@ -78,7 +78,7 @@ const READINGS = {
     riverLevelTimestamp: "2024-06-08T14:05:00+08:00",
   },
   "loc-015": {
-    rainfallMmPerHour: 9.8,
+    rainfallMmPerHour: 10.6,
     rainfallTimestamp: "2024-06-08T14:15:00+08:00",
     riverLevelMetres: "n/a", // non-numeric on purpose
     riverLevelTimestamp: null,

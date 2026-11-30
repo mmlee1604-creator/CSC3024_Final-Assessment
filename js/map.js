@@ -1,4 +1,4 @@
-// Map page controller (Feature 1). Wires Leaflet and the DOM together.
+﻿// Map page controller (Feature 1). Wires Leaflet and the DOM together.
 // Pure logic lives in js/map-utils.js. Later tasks (6.2-6.4) add their code
 // to the hook points marked "HOOK" below.
 
@@ -249,8 +249,9 @@
 
       var count = document.createElement("span");
       count.className = "risk-legend__count";
-      count.textContent = String(counts[key]);
-      count.setAttribute("aria-label", counts[key] + (counts[key] === 1 ? " location" : " locations"));
+      var share = counts.total ? Math.round((counts[key] / counts.total) * 100) : 0;
+      count.textContent = counts[key] + " (" + share + "%)";
+      count.setAttribute("aria-label", counts[key] + (counts[key] === 1 ? " location" : " locations") + ", " + share + " percent of all locations");
       count.title = "Number of locations at " + risk.label + " risk";
 
       item.appendChild(badge);

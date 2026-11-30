@@ -298,7 +298,7 @@ function riskLabel(key) {
   return MAP_UTILS_RISK_LEVELS[key] ? MAP_UTILS_RISK_LEVELS[key].label : "Unknown";
 }
 
-// "Why this level" data (Requirement 9.14). Points are 0, 1, 2 or "n/a" when the input is missing.
+// "Why this level" data (Requirement 9.14). summaryText says why history did or did not change the level. Points are 0, 1, 2 or "n/a" when the input is missing.
 function buildExplanation(location, reading, risk) {
   var r = reading || {};
   var unknown = risk.level === "unknown";
@@ -317,8 +317,15 @@ function buildExplanation(location, reading, risk) {
   } else if (historyRaised) {
     var from = RISK_KEY_BY_SCORE[RISK_KEY_BY_SCORE.indexOf(risk.level) - 1];
     summaryText = "History raised the level from " + riskLabel(from) + " to " + riskLabel(risk.level);
+  } else if (risk.historyScore === 2 && risk.level === "high") {
+    summaryText = "History is also High, but the level is already at the maximum";
+  } else if (risk.historyScore === 2) {
+    summaryText = "History is High, but it cannot raise a Low level";
+  } else if (risk.level === "high") {
+    summaryText = "The level is already High from rainfall and river level, so history has no effect";
   } else {
-    summaryText = "History did not change the level";
+    summaryText =
+      "History did not raise the level: " + MAP_UTILS_RISK_RULES.history.highMin + " or more incidents are needed";
   }
   return {
     level: risk.level,

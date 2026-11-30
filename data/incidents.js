@@ -2,7 +2,10 @@
 // durationHours, floodDepthM, affectedAreaHa, source). null = not recorded.
 // Locations with no history have an empty array (loc-004, 010, 014) or no key (loc-007, loc-012).
 // Reference date 2024-06-08; 5-year window is 2019-06-08 to 2024-06-08.
-// Older incidents (2015 to 2019-06-07, H-4) sit outside the window, so risk results are unchanged.
+// Older incidents (2015 to 2019-06-07, H-4) sit outside the window and do not affect risk.
+// In-window counts (history points): loc-001 2, loc-002 4, loc-003 4, loc-005 4, loc-006 1, loc-008 5,
+// loc-009 2, loc-011 3, loc-013 1, loc-015 4, loc-016 4. Where the rainfall or river score is 1,
+// 4 or more incidents raise the level to High (loc-003, 005, 015, 016).
 // Entries are deliberately not all in date order so sorting is exercised.
 const INCIDENTS = {
   "loc-001": [
@@ -24,12 +27,16 @@ const INCIDENTS = {
     { id: "inc-012", date: "2021-12-19", note: "Major river overflow, placeholder description", durationHours: 24.0, floodDepthM: 1.50, affectedAreaHa: 22.0, source: "JPS incident report (mock)" },
     { id: "inc-013", date: "2024-04-05", note: "Flash flood, placeholder description", durationHours: 4.0, floodDepthM: 0.20, affectedAreaHa: 1.5, source: "MBSA complaint record (mock)" },
     { id: "inc-014", date: "2015-12-07", note: "Major river overflow, placeholder description", durationHours: 32.0, floodDepthM: 1.30, affectedAreaHa: 25.0, source: "MBSA complaint record (mock)" },
+    { id: "inc-045", date: "2020-01-23", note: "Road submerged, placeholder description", durationHours: 6.0, floodDepthM: 0.35, affectedAreaHa: 3.2, source: "Bomba incident log (mock)" },
   ],
   "loc-004": [
   ],
   "loc-005": [
     { id: "inc-015", date: "2023-05-14", note: "Underpass closed, placeholder description", durationHours: 8.0, floodDepthM: 0.80, affectedAreaHa: 0.8, source: "MBSA complaint record (mock)" },
     { id: "inc-016", date: "2015-10-20", note: "Underpass closed, placeholder description", durationHours: 3.5, floodDepthM: 0.60, affectedAreaHa: 0.5, source: "JPS incident report (mock)" },
+    { id: "inc-046", date: "2022-04-19", note: "Underpass closed, placeholder description", durationHours: 4.0, floodDepthM: 0.55, affectedAreaHa: 0.6, source: "MBSA complaint record (mock)" },
+    { id: "inc-047", date: "2021-10-08", note: "Underpass closed, placeholder description", durationHours: 5.5, floodDepthM: 0.70, affectedAreaHa: 0.7, source: "JPS incident report (mock)" },
+    { id: "inc-048", date: "2024-02-13", note: "Underpass closed, placeholder description", durationHours: 3.0, floodDepthM: 0.45, affectedAreaHa: 0.5, source: "Bomba incident log (mock)" },
   ],
   "loc-006": [
     { id: "inc-017", date: "2022-03-30", note: "Pond overflow, placeholder description", durationHours: 10.5, floodDepthM: 0.50, affectedAreaHa: 6.0, source: "Bomba incident log (mock)" },

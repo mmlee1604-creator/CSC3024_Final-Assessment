@@ -1,4 +1,4 @@
-﻿// Shared app shell: renders the header and the navigation on every page.
+// Shared app shell: renders the header and the navigation on every page.
 // Each page sets <body data-page="..."> so the matching link is highlighted.
 
 const APP_TITLE = "Urban Flood Risk and Drainage Monitoring Dashboard";
@@ -7,15 +7,9 @@ const APP_SCOPE = "Shah Alam, Selangor";
 // Single source of truth for navigation. Add or rename pages here only.
 const PAGES = [
   {
-    id: "overview",
-    title: "Overview",
-    href: "index.html",
-    icon: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10" />',
-  },
-  {
     id: "map",
     title: "Flood Map",
-    href: "map.html",
+    href: "index.html",
     question: "Which locations are at risk, and where are they?",
     icon: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14" />',
   },
@@ -49,8 +43,6 @@ const PAGES = [
   },
 ];
 
-// Pages that are features (everything except the overview).
-const FEATURE_PAGES = PAGES.filter((page) => page.id !== "overview");
 
 function iconSvg(page, className) {
   return (
@@ -63,7 +55,7 @@ function iconSvg(page, className) {
 function renderHeader(root) {
   root.className = "app-header";
   root.innerHTML =
-    '<a class="app-header__brand" href="index.html" aria-label="' + APP_TITLE + ', go to overview">' +
+    '<a class="app-header__brand" href="index.html" aria-label="' + APP_TITLE + ', go to Flood Map">' +
       "<div>" +
         '<div class="app-header__title">Flood Risk Dashboard</div>' +
         '<div class="app-header__subtitle">' + APP_SCOPE + "</div>" +
@@ -90,27 +82,12 @@ function renderNav(root, currentId) {
     '<p class="app-nav__label">Dashboard</p><ul class="app-nav__list">' + links + "</ul>";
 }
 
-// Reusable card for one feature (used on the overview page).
-function featureCardHtml(page) {
-  return (
-    '<a class="feature-card" href="' + page.href + '">' +
-      iconSvg(page, "feature-card__icon") +
-      '<h2 class="feature-card__title">' + page.title + "</h2>" +
-      '<p class="feature-card__question">' + page.question + "</p>" +
-      '<span class="feature-card__action">Open ' + page.title + " &rarr;</span>" +
-    "</a>"
-  );
-}
 
 document.addEventListener("DOMContentLoaded", () => {
   const currentId = document.body.dataset.page;
   renderHeader(document.getElementById("app-header"));
   renderNav(document.getElementById("app-nav"), currentId);
 
-  const cardGrid = document.getElementById("feature-cards");
-  if (cardGrid) {
-    cardGrid.innerHTML = FEATURE_PAGES.map(featureCardHtml).join("");
-  }
 
   const current = PAGES.find((page) => page.id === currentId);
   if (current) document.title = current.title + " | " + APP_TITLE;

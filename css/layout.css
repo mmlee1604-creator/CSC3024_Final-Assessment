@@ -1,4 +1,4 @@
-﻿/* App shell: header, side navigation, main content */
+/* App shell: header, side navigation, main content */
 .app {
   display: grid;
   grid-template-columns: var(--sidebar-width) 1fr;
@@ -59,11 +59,6 @@
 .page-header__title { font-size: var(--font-size-xl); }
 .page-header__intro { margin-top: var(--space-2); color: var(--color-text-muted); max-width: 70ch; }
 
-.card-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: var(--space-4);
-}
 
 /* Tablet: navigation becomes a horizontal bar under the header */
 @media (max-width: 960px) {

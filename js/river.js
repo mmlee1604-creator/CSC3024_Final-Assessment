@@ -407,7 +407,7 @@
       if (risk.partial) els.detailRisk.appendChild(make("span", "river-detail__note", "Partial data"));
     }
     var link = make("a", "river-detail__risk-link", "View on Flood Map");
-    link.href = "map.html";
+    link.href = "index.html";
     els.detailRisk.appendChild(link);
   }
 
