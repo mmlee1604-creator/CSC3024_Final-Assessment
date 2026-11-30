@@ -1,0 +1,260 @@
+# Urban Flood Risk and Drainage Monitoring Dashboard
+
+CSC3024 Human Computer Interaction, Final Assessment. Frontend-only, high-fidelity prototype for selected flood-prone locations in Shah Alam, Selangor.
+
+## Purpose
+
+The dashboard helps local authority officers, drainage departments and disaster management teams to:
+
+- identify vulnerable locations
+- monitor changing environmental conditions
+- prioritise areas that need attention
+
+It combines rainfall intensity, river water level and historical flood incidents into one flood risk level per location (Low, Moderate, High or Unknown).
+
+### Current status
+
+| Page | File | Status |
+|---|---|---|
+| Overview | `index.html` | Built (links to each section) |
+| Flood Map (Feature 1) | `map.html` | Built and interactive |
+| Rainfall | `rainfall.html` | Placeholder ("Not built yet") |
+| River Levels | `river.html` | Placeholder |
+| Flood History | `history.html` | Placeholder |
+| Risk Alerts | `alerts.html` | Placeholder |
+
+All data is mock data. There is no backend, database or login.
+
+## How to run
+
+Either option works. No build step and no install are needed to view the prototype.
+
+1. **Double-click `index.html`** (or `map.html`) to open it in a browser.
+2. **Or use a simple static server** from the project root, for example:
+   - `python -m http.server 8000`, then open `http://localhost:8000/`
+   - `npx serve .`
+
+**Internet:** only the OpenStreetMap map tiles need an internet connection. Everything else (Leaflet, data, styles, scripts) is local and works offline. Without internet the page still loads, but the map background shows the "The map could not be loaded." message with a **Retry** button.
+
+Data files are plain `.js` files that define globals and are loaded with `<script>` tags, so the pages work from `file://` (no `fetch`, no ES modules).
+
+## Folder structure
+
+```
+index.html, map.html, rainfall.html,   Pages (one file per page)
+river.html, history.html, alerts.html
+css/
+  tokens.css        Design tokens: colours (incl. risk colours), spacing, type, layout sizes
+  base.css          Reset, body, links, focus ring, skip link
+  layout.css        App shell (header, navigation, main area), tablet layout
+  components.css    Shared components (panels, feature cards)
+  map.css           Flood Map page styles (markers, risk badge, legend, search, detail panel)
+data/
+  locations.js      LOCATIONS: 16 placeholder locations
+  readings.js       READINGS: rainfall and river readings, keyed by location id
+  incidents.js      INCIDENTS: flood incident history, keyed by location id
+  risk-rules.js     RISK_RULES: all risk thresholds (single place to change them)
+  risk-levels.js    RISK_LEVELS: order, colour token, icon and label per level
+js/
+  layout.js         Shared header and navigation, rendered on every page
+  map-utils.js      Pure logic (no DOM): risk calculation, search, formatting
+  map.js            Flood Map controller (Leaflet, markers, legend, search, detail panel)
+lib/leaflet/        Leaflet 1.9.4 (vendored, with images/)
+assets/             Images and icons (currently empty)
+tests/              Vitest tests (dev only)
+package.json        Dev-only test tooling (vitest, fast-check)
+```
+
+## Tech stack
+
+- Plain HTML, CSS and JavaScript (vanilla JS). No framework, no build step.
+- **Leaflet 1.9.4** (classic UMD build), vendored in `lib/leaflet/` and loaded with relative paths. No CDN.
+- **OpenStreetMap** raster tiles, loaded online.
+- Chart library: not decided yet (no charts are built so far).
+- Dev only: Vitest and fast-check for tests. They are not loaded by any page.
+
+## Mock data
+
+Mock data is kept separate from the UI code in `data/`. Values are placeholders for Shah Alam and agree across all files (same location ids, same reading and incident values).
+
+| Global | File | Shape |
+|---|---|---|
+| `LOCATIONS` | `data/locations.js` | Array of `{ id, name, area, lat, lng, dangerLevelM }` |
+| `READINGS` | `data/readings.js` | Object keyed by location id: `{ rainfallMmPerHour, rainfallTimestamp, riverLevelMetres, riverLevelTimestamp }` |
+| `INCIDENTS` | `data/incidents.js` | Object keyed by location id: array of `{ date: "YYYY-MM-DD", note }` |
+| `RISK_RULES` | `data/risk-rules.js` | Threshold constants (see below) |
+| `RISK_LEVELS` | `data/risk-levels.js` | `{ low, moderate, high, unknown }`, each with `order`, `colourToken`, `icon`, `label` |
+
+Notes:
+
+- `dangerLevelM` is the river level in metres at which flooding is imminent for that location. It is the divisor for the river ratio.
+- **There is no `riskLevel` field in the data.** Risk is always calculated by `calculateRiskLevel` in `js/map-utils.js`.
+- A missing value is simulated with `null`, `undefined` or a non-numeric string such as `"n/a"`. A location can also have no entry in `READINGS` or `INCIDENTS`.
+- Units and format: rainfall in mm/h (one decimal), river level in m (two decimals), times in 24-hour format. Timestamps are ISO strings with the `+08:00` offset (MYT).
+- Each data file also has a `module.exports` guard so Node tests can `require()` it. It is ignored in the browser.
+
+## Risk calculation
+
+> **Important:** the thresholds below are **user-approved suggested assumptions for this prototype. They are not official JPS or MET values.** They can be changed (see "Changing the thresholds").
+
+`calculateRiskLevel(location, reading, incidents, referenceDate)` scores three inputs from 0 to 2.
+
+### Thresholds
+
+| Input | 0 points | 1 point | 2 points |
+|---|---|---|---|
+| Rainfall (mm/h) | below 10 | 10 to 30 inclusive | above 30 |
+| River ratio = river level (m) / `dangerLevelM` | below 70% | 70% to 90% inclusive | above 90% |
+| History: incidents in the last 5 years, up to and including the reference date | 0 or 1 | 2 or 3 | 4 or more |
+
+### Combining the points
+
+1. Current score = the higher of the rainfall points and the river points.
+2. If history points = 2 **and** the current score is 1 or more, add 1 to the current score, capped at 2. History cannot raise a current score of 0.
+3. Final score: 0 = Low, 1 = Moderate, 2 = High.
+
+### Reference date
+
+The reference date is the latest reading timestamp in `READINGS` (`2024-06-08`), not today's date. This keeps results stable over time. The 5-year window is therefore 2019-06-08 to 2024-06-08, inclusive.
+
+### Unknown and partial data
+
+| Situation | Result |
+|---|---|
+| Rainfall and river both missing or invalid | **Unknown** ("Insufficient data to calculate risk"). Unknown is not a point on the Low to High scale. |
+| One of rainfall or river is missing | Calculated from the other one. Flagged as partial data with a note. |
+| `dangerLevelM` missing, not a number, zero or negative | The river level is treated as missing. |
+| Incident data missing | History = 0 points. Flagged as partial data with a note. |
+
+A reading is valid only if it is a finite number of 0 or more.
+
+### Worked example
+
+Rainfall 12 mm/h (1 point), river ratio 75% (1 point), 5 incidents in 5 years (2 points).
+Current score = max(1, 1) = 1. History is 2 points and the current score is at least 1, so add 1. Final score = 2, which is **High** (history raised the level from Moderate).
+
+## Locations and expected results
+
+16 placeholder locations in Shah Alam. Names and coordinates are plausible placeholders, not surveyed data. The table is calculated from the current files in `data/` with the reference date 2024-06-08.
+
+| Id | Name | Rainfall (mm/h) | River (m) / danger (m) | Ratio | Incidents in window | Level |
+|---|---|---|---|---|---|---|
+| loc-001 | Seksyen 7 Low-Lying Zone | 12.3 (1) | 1.25 / 2.0 | 63% (0) | 2 (1) | Moderate |
+| loc-002 | Seksyen 25 Riverside | 38.6 (2) | 3.42 / 3.6 | 95% (2) | 4 (2) | High |
+| loc-003 | Kampung Melayu Subang | 31.2 (2) | 3.10 / 3.5 | 89% (1) | 3 (1) | High |
+| loc-004 | Bukit Jelutong Drain Outlet | 4.8 (0) | 0.62 / 3.0 | 21% (0) | 0 (0) | Low |
+| loc-005 | Padang Jawa Underpass | 15.9 (1) | 1.78 / 3.0 | 59% (0) | 1 (0) | Moderate |
+| loc-006 | Kota Kemuning Retention Pond | missing | 0.45 / 2.5 | 18% (0) | 1 (0) | Low (partial: rainfall missing) |
+| loc-007 | Seksyen 19 Monsoon Drain | no reading | no reading | n/a | no data | Unknown |
+| loc-008 | Seksyen 13 Industrial Drain | 42.1 (2) | 3.65 / 4.0 | 91% (2) | 5 (2) | High |
+| loc-009 | Taman Sri Muda Housing Area | 18.4 (1) | 2.05 / 3.5 | 59% (0) | 2 (1) | Moderate |
+| loc-010 | Seksyen 9 Canal Bridge | 3.2 (0) | 0.78 / 3.0 | 26% (0) | 0 (0) | Low |
+| loc-011 | Kampung Jawa Riverbank | 35.7 (2) | 3.28 / 3.6 | 91% (2) | 3 (1) | High |
+| loc-012 | Bukit Raja Culvert | no reading | no reading | n/a | no data | Unknown |
+| loc-013 | Seksyen 32 Stormwater Channel | 14.6 (1) | 1.92 / 3.0 | 64% (0) | 1 (0) (a 2018 incident is outside the window) | Moderate |
+| loc-014 | Seksyen 2 Lake Gardens Outlet | 6.1 (0) | 0.55 / 2.5 | 22% (0) | 0 (0) | Low |
+| loc-015 | Seksyen 27 Low Road | 9.8 (0) | `"n/a"` | n/a | 4 (2), cannot raise a score of 0 | Low (partial: river missing) |
+| loc-016 | Alam Impian Flood Pocket | 20.3 (1) | 2.20 / 3.0 | 73% (1) | 4 (2) | High (history raised Moderate to High) |
+
+Points are shown in brackets. Totals shown in the Risk levels legend: **Low 5, Moderate 4, High 5, Unknown 2**, with 2 partial-data cases (loc-006 and loc-015).
+
+## Risk colours, icons and labels
+
+Colour is never the only cue. Every risk level has a colour, an icon and a text label. Colours are defined as tokens in `css/tokens.css`; the icon and label per level are in `data/risk-levels.js`.
+
+| Level | Score | Colour token | Colour value | Icon | Label |
+|---|---|---|---|---|---|
+| Low | 0 | `--color-risk-low` (green) | `#1b6e3c` | check-circle | Low |
+| Moderate | 1 | `--color-risk-moderate` (amber) | `#8a5a00` | alert-triangle | Moderate |
+| High | 2 | `--color-risk-high` (red) | `#b3261e` | alert-octagon | High |
+| Unknown | none | `--color-risk-unknown` (neutral grey) | `#5c6670` | help-circle | Unknown |
+
+The colour values are assumptions that can be changed in `css/tokens.css`. Each is chosen to meet WCAG AA contrast (4.5:1) against white. The Unknown entry appears in the legend only when at least one location is Unknown.
+
+## Changing the thresholds
+
+All thresholds are in `data/risk-rules.js` as the `RISK_RULES` object. Edit it and reload the page. Nothing else needs to change, because the thresholds are not hard-coded anywhere else.
+
+```js
+const RISK_RULES = {
+  rainfallMmPerHour: { moderateMin: 10, highAbove: 30 },
+  riverRatio:        { moderateMin: 0.70, highAbove: 0.90 },
+  history:           { windowYears: 5, moderateMin: 2, highMin: 4 },
+  historyRaiseMinScore: 1,
+  maxScore: 2
+};
+```
+
+| Key | Meaning |
+|---|---|
+| `rainfallMmPerHour.moderateMin` | Rainfall at or above this value scores 1 |
+| `rainfallMmPerHour.highAbove` | Rainfall above this value scores 2 |
+| `riverRatio.moderateMin` | River ratio at or above this value scores 1 (0.70 = 70%) |
+| `riverRatio.highAbove` | River ratio above this value scores 2 |
+| `history.windowYears` | Length of the history window in years |
+| `history.moderateMin` / `history.highMin` | Incident counts needed for 1 and 2 points |
+| `historyRaiseMinScore` | Lowest current score that history may raise |
+| `maxScore` | Highest possible score (2 = High) |
+
+To change a location's river sensitivity, edit its `dangerLevelM` in `data/locations.js`. Note that the "Why this level" text and the "last 5 years" wording in the detail panel are written for the 5-year window.
+
+## Flood Map page
+
+- **Markers:** one per location, with a risk icon and a text label. Hover or keyboard focus shows a tooltip with the name and risk level.
+- **Legend:** per-level counts and the latest reading time (24-hour, MYT).
+- **Detail panel:** click, or press Enter or Space on, a marker. It shows the location name and area, rainfall (mm/h), river level (m), the incident list (most recent first), the risk badge and "Why this level". The close button clears the selection.
+- **Missing values:** each field falls back on its own, for example "No data available" or "No recorded flood incidents".
+
+### Search and suggestions
+
+- The search box matches **location name or area**, case-insensitive, as a substring. Maximum 100 characters.
+- **While typing**, up to 6 suggestions appear in location order, with the matched text highlighted. Up and Down move through them (wrapping), Enter chooses the highlighted one, Escape closes the list, and clicking one chooses it. Suggestions never change the selection, map view or legend counts until one is chosen.
+- **Choosing a suggestion** centres the map on that location and selects it.
+- **Submitting** (Enter with no highlighted suggestion, or the Search button):
+  - one match: the map centres on it and selects it
+  - several matches: a keyboard-navigable results list (Up, Down, Enter, Escape)
+  - no match: a "No results" message, and the typed text is kept
+  - blank input: a prompt to enter a name or area
+- Clearing the box removes suggestions, results and messages.
+- Search is read-only. It does not change risk data or counts.
+
+### "Why this level"
+
+Shown in the detail panel under the risk badge. It lists:
+
+- **Rainfall:** the reading and its points (0, 1, 2 or n/a)
+- **River level:** the reading as a percentage of the danger level (for example "73% of danger level 3.00 m") and its points
+- **History:** the number of incidents in the last 5 years and its points
+- a sentence saying whether history raised the level (for example "History raised the level from Moderate to High") or did not change it
+- notes for partial data, or "Insufficient data to calculate risk" for Unknown
+
+## Accessibility notes
+
+- Risk is shown with colour, icon and text label together, never colour alone.
+- Risk colours meet WCAG AA contrast (4.5:1) against white. Minimum text size is 14 px.
+- All controls are keyboard-operable with a visible focus ring (3 px outline). A "Skip to main content" link is on every page.
+- Markers are focusable buttons (`role="button"`, `aria-label` with name and risk) and are selected with Enter or Space.
+- The search box is an ARIA combobox with a listbox of suggestions, `aria-activedescendant`, and a polite live region that announces the number of suggestions.
+- The detail panel is a polite live region. Icons are decorative (`aria-hidden`) and each has an adjacent text label.
+- The map has a text alternative that states the number of locations at each risk level.
+- Loading and error states are announced (`role="status"` and `role="alert"`), and the error has a keyboard-operable Retry button.
+- The loading spinner stops animating when the user prefers reduced motion.
+- The layout is desktop first (map and detail panel side by side from 1024 px) and stacks for tablet widths (768 px and up).
+
+## Tests
+
+Tests are dev only and are not loaded by any page. Install the dev dependencies once, then run:
+
+```
+npm install
+npm test
+```
+
+`npm test` runs `vitest --run` (single run, no watch mode). The `tests/` folder currently has only `setup.test.js`, which checks that Vitest and fast-check run. The pure functions in `js/map-utils.js` are written so they can be imported in Node tests (`module.exports`), but no tests for them have been written yet.
+
+## Assumptions and limits
+
+- The risk thresholds, risk colours, icons, locations and mock data are **user-approved suggested assumptions and placeholders. They are not official JPS (Department of Irrigation and Drainage) or MET Malaysia values**, and location names and coordinates are not surveyed data.
+- Only the Flood Map feature is built. Rainfall, River Levels, Flood History and Risk Alerts pages are placeholders until their requirements are written in `.kiro/steering/features.md`.
+- Map background tiles are the only thing that needs an internet connection.
+- Map tiles are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

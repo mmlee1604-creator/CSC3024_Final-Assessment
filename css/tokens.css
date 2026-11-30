@@ -13,6 +13,14 @@
   --color-on-brand: #ffffff;
   --color-focus: #b45309;
 
+  /* Risk scale. ASSUMPTION: values pending user confirmation (features.md).
+     Contrast against white (--color-surface) text/background, WCAG AA >= 4.5:1.
+     Always pair with an icon and label, never colour alone. */
+  --color-risk-low: #1b6e3c;       /* ~5.9:1 on white */
+  --color-risk-moderate: #8a5a00;  /* ~5.5:1 on white */
+  --color-risk-high: #b3261e;      /* ~6.5:1 on white */
+  --color-risk-unknown: #5c6670;   /* neutral grey, ~5.8:1 on white */
+
   /* Spacing (4px grid) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
