@@ -4,10 +4,13 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Flood History</title>
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/map.css">
+  <link rel="stylesheet" href="css/history.css">
 </head>
 <body data-page="history">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -17,14 +20,154 @@
     <main class="app-main" id="main">
       <div class="page-header">
         <h1 class="page-header__title">Flood History</h1>
-        <p class="page-header__intro">Historical flood incidents at the monitored locations.</p>
+        <p class="page-header__intro">Past flood incidents at the monitored locations in Shah Alam. Filter by date and location, then compare by month and monsoon period.</p>
       </div>
-      <section class="panel" aria-labelledby="status-heading">
-        <h2 id="status-heading" class="panel__title">Not built yet</h2>
-        <p class="panel__text">Requirements for this feature are pending in features.md.</p>
-      </section>
+
+      <!-- Loading state: hidden by js/history.js once data is ready -->
+      <div class="history-state history-state--loading" id="history-loading" role="status">
+        <span class="history-state__spinner" aria-hidden="true"></span>
+        <p class="history-state__text">Loading incident history&hellip;</p>
+      </div>
+
+      <!-- Error state: data globals missing or malformed. Navigation stays usable. -->
+      <div class="history-state history-state--error" id="history-error" role="alert" hidden>
+        <p class="history-state__title">Something went wrong</p>
+        <p class="history-state__text" id="history-error-text">Incident history could not be loaded</p>
+      </div>
+
+      <div class="history-page" id="history-content" hidden>
+
+        <!-- Filters -->
+        <section class="history-filters" aria-labelledby="history-filters-heading">
+          <h2 class="history-filters__title" id="history-filters-heading">Filters</h2>
+          <div class="history-filters__row">
+            <div class="history-field">
+              <label class="history-field__label" for="start-date">Start date</label>
+              <input class="history-field__input" type="date" id="start-date" aria-describedby="date-message history-date-help">
+            </div>
+            <div class="history-field">
+              <label class="history-field__label" for="end-date">End date</label>
+              <input class="history-field__input" type="date" id="end-date" aria-describedby="date-message history-date-help">
+            </div>
+            <div class="history-field">
+              <span class="history-field__label" id="preset-label">Date range</span>
+              <div class="history-presets" id="preset-group" role="group" aria-labelledby="preset-label">
+                <button class="history-presets__btn" type="button" data-preset="last12m" aria-pressed="false">Last 12 months</button>
+                <button class="history-presets__btn" type="button" data-preset="last5y" aria-pressed="true">Last 5 years</button>
+                <button class="history-presets__btn" type="button" data-preset="all" aria-pressed="false">All records</button>
+              </div>
+            </div>
+            <div class="history-field">
+              <label class="history-field__label" for="history-location">Location</label>
+              <select class="history-field__input" id="history-location" aria-describedby="location-message">
+                <option value="all">All locations</option>
+                <!-- 16 location options added by js/history.js -->
+              </select>
+            </div>
+            <button class="history-reset" id="reset-filters" type="button">Reset filters</button>
+          </div>
+          <p class="history-help" id="history-date-help">Dates are inclusive. Use the format shown by your browser.</p>
+          <p class="history-message history-message--error" id="date-message" role="alert" hidden></p>
+          <p class="history-message history-message--warning" id="location-message" role="status" hidden></p>
+        </section>
+
+        <!-- Active filters and summary -->
+        <p class="history-active" id="active-filters">Showing: Last 5 years, All locations</p>
+        <section class="history-summary" id="history-summary" aria-labelledby="history-summary-heading">
+          <h2 class="visually-hidden" id="history-summary-heading">Incident summary</h2>
+          <div class="history-summary__item">
+            <h3 class="history-summary__label">Incidents</h3>
+            <p class="history-summary__value" id="summary-count">0</p>
+          </div>
+          <div class="history-summary__item">
+            <h3 class="history-summary__label">Locations affected</h3>
+            <p class="history-summary__value" id="summary-locations">0</p>
+          </div>
+          <div class="history-summary__item">
+            <h3 class="history-summary__label">Most recent incident</h3>
+            <p class="history-summary__value" id="summary-latest">No incidents</p>
+          </div>
+          <div class="history-summary__item">
+            <h3 class="history-summary__label">Source</h3>
+            <p class="history-summary__value history-summary__value--small" id="summary-source">Source: recorded flood incidents (mock data)</p>
+          </div>
+        </section>
+        <p class="history-help" id="summary-skipped" hidden></p>
+
+        <!-- Empty state shown when filters match nothing -->
+        <div class="history-state history-state--empty" id="history-empty" hidden>
+          <p class="history-state__text">No incidents match these filters.</p>
+          <button class="history-reset" id="empty-reset" type="button">Reset filters</button>
+        </div>
+
+        <!-- Map and table -->
+        <div class="history-layout">
+          <section class="history-panel history-map" aria-labelledby="history-map-heading">
+            <h2 class="history-panel__title" id="history-map-heading">Incident map</h2>
+            <p class="history-help">Each pin shows the number of incidents at that location for the current filters.</p>
+            <div class="history-map__canvas" id="history-map" role="region" aria-label="Map of flood incidents by location"></div>
+            <p class="history-message history-message--warning" id="map-message" role="status" hidden></p>
+            <div class="history-legend" id="map-legend">
+              <span class="history-legend__pin" aria-hidden="true">3</span>
+              <span class="history-legend__text">Pin: number of incidents at a location. Selected pin has a thicker outline.</span>
+            </div>
+          </section>
+
+          <section class="history-panel history-table-panel" aria-labelledby="history-table-heading">
+            <h2 class="history-panel__title" id="history-table-heading">Incident table</h2>
+            <p class="history-help">Select a column heading to sort. Select a row to see its note and highlight its pin.</p>
+            <div class="history-table-wrap" id="incident-table-container" tabindex="-1">
+              <!-- table, caption ("Showing N of M incidents") and pagination rendered by js/history.js -->
+            </div>
+          </section>
+        </div>
+
+        <!-- Monthly chart -->
+        <section class="history-panel" id="monthly-section" aria-labelledby="monthly-heading">
+          <h2 class="history-panel__title" id="monthly-heading">Incidents by calendar month</h2>
+          <p class="history-help">Counts add up each month across all years in the selected range.</p>
+          <ul class="history-period-legend" id="monthly-legend" aria-label="Monsoon periods"></ul>
+          <div class="history-chart" id="monthly-chart" role="group" aria-labelledby="monthly-heading">
+            <p class="history-state__text">Loading chart&hellip;</p>
+          </div>
+          <p class="history-text" id="monthly-text"></p>
+          <button class="history-toggle" id="monthly-toggle" type="button" aria-expanded="false" aria-controls="monthly-table">Show data table</button>
+          <div class="history-data-table" id="monthly-table" hidden></div>
+        </section>
+
+        <!-- Period comparison -->
+        <section class="history-panel" id="periods-section" aria-labelledby="periods-heading">
+          <h2 class="history-panel__title" id="periods-heading">Monsoon period comparison</h2>
+          <div class="history-chart" id="periods-chart" role="group" aria-labelledby="periods-heading">
+            <p class="history-state__text">Loading chart&hellip;</p>
+          </div>
+          <p class="history-text" id="periods-sentence"></p>
+          <button class="history-toggle" id="periods-toggle" type="button" aria-expanded="false" aria-controls="periods-table">Show data table</button>
+          <div class="history-data-table" id="periods-table" hidden></div>
+          <p class="history-help" id="periods-helper">
+            Northeast Monsoon: November to March. Southwest Monsoon: June to September. Inter-monsoon: April, May and October.
+            These are simplified whole-month assumptions, not official MET Malaysia dates.
+          </p>
+        </section>
+      </div>
     </main>
   </div>
+
+  <!-- Live regions: polite for results, alert for filter errors is #date-message -->
+  <div class="visually-hidden" id="history-live" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="data/risk-levels.js"></script>
+  <script src="data/risk-rules.js"></script>
+  <script src="data/history-periods.js"></script>
+  <script src="data/locations.js"></script>
+  <script src="data/incidents.js"></script>
+  <script src="data/readings.js"></script>
   <script src="js/layout.js"></script>
+  <script src="js/map-utils.js"></script>
+  <script src="js/history-utils.js"></script>
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script src="lib/chartjs/chart.umd.js"></script>
+  <script src="js/chart-adapter.js"></script>
+  <script src="js/history.js"></script>
 </body>
 </html>

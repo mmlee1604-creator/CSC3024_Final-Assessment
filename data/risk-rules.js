@@ -27,10 +27,29 @@ const RIVER_RULES = {
   trendSteadyBandM: 0.05   // change above +0.05 m = rising, below -0.05 m = receding
 };
 
+// Rules for the historical incident page (ASSUMPTION pending user approval).
+// This is the only place the month-to-period mapping exists. Do not hard-code it elsewhere.
+const HISTORY_RULES = {
+  referenceDate: "2024-06-08",
+  defaultRangeYears: 5,
+  pageSize: 10,
+  presets: [
+    { key: "last12m", label: "Last 12 months", years: 1 },
+    { key: "last5y",  label: "Last 5 years",   years: 5 },
+    { key: "all",     label: "All records",    years: null }
+  ],
+  periods: [
+    { key: "northeast", label: "Northeast Monsoon", months: [11, 12, 1, 2, 3] },
+    { key: "southwest", label: "Southwest Monsoon", months: [6, 7, 8, 9] },
+    { key: "inter",     label: "Inter-monsoon",     months: [4, 5, 10] }
+  ]
+};
+
 // Lets Node tests require() this file. Ignored in the browser.
 if (typeof module !== "undefined") {
   module.exports = RISK_RULES;
   // Exposed as a non-enumerable property so RISK_RULES' own keys stay unchanged.
   Object.defineProperty(module.exports, "RAINFALL_RULES", { value: RAINFALL_RULES, enumerable: false });
   Object.defineProperty(module.exports, "RIVER_RULES", { value: RIVER_RULES, enumerable: false });
+  Object.defineProperty(module.exports, "HISTORY_RULES", { value: HISTORY_RULES, enumerable: false });
 }

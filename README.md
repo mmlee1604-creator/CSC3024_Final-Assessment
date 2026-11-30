@@ -20,7 +20,7 @@ It combines rainfall intensity, river water level and historical flood incidents
 | Flood Map (Feature 1) | `map.html` | Built and interactive |
 | Rainfall (Feature 2) | `rainfall.html` | Built (Chart.js bar charts) |
 | River Levels (Feature 3) | `river.html` | Built (Chart.js line and bar charts) |
-| Flood History | `history.html` | Placeholder |
+| Flood History (Feature 4) | `history.html` | Built (filters, table, map, Chart.js bar charts) |
 | Risk Alerts | `alerts.html` | Placeholder |
 
 All data is mock data. There is no backend, database or login.
@@ -51,6 +51,7 @@ css/
   map.css           Flood Map page styles (markers, risk badge, legend, search, detail panel)
   rainfall.css      Rainfall page styles
   river.css         River page styles (station list, detail panel, charts, legend)
+  history.css       History page styles (filters, summary, table, map pins, legend swatches)
 data/
   locations.js      LOCATIONS: 16 placeholder locations
   readings.js       READINGS: rainfall and river readings, keyed by location id
@@ -60,6 +61,7 @@ data/
   rainfall-series.js RAINFALL_SERIES: hourly and daily rainfall per location (Rainfall page)
   river-status.js   RIVER_STATUS_LEVELS: order, colour token, icon, label and rule per water-level status
   river-series.js   RIVER_SERIES: 24 hourly river levels per station (River page)
+  history-periods.js HISTORY_PERIOD_STYLES: colour token, pattern token, icon and label per monsoon period (History page)
 js/
   layout.js         Shared header and navigation, rendered on every page
   map-utils.js      Pure logic (no DOM): risk calculation, search, formatting
@@ -67,7 +69,9 @@ js/
   rainfall-utils.js, rainfall.js   Rainfall page logic and controller
   river-utils.js    River page pure logic (status, trend, search, filter, chart data)
   river.js          River page controller (station list, detail panel, charts, legend)
-  chart-adapter.js  Chart.js wrapper used by the Rainfall and River pages
+  history-utils.js  History page pure logic (validation, filters, table, summary, pins, monthly and period counts, formatting)
+  history.js        History page controller (filters, table, Leaflet pins, charts, live regions)
+  chart-adapter.js  Chart.js wrapper used by the Rainfall, River and History pages
 lib/leaflet/        Leaflet 1.9.4 (vendored, with images/)
 lib/chartjs/        Chart.js 4.6.2 UMD build (vendored)
 assets/             Images and icons (currently empty)
@@ -80,7 +84,7 @@ package.json        Dev-only test tooling (vitest, fast-check)
 - Plain HTML, CSS and JavaScript (vanilla JS). No framework, no build step.
 - **Leaflet 1.9.4** (classic UMD build), vendored in `lib/leaflet/` and loaded with relative paths. No CDN.
 - **OpenStreetMap** raster tiles, loaded online.
-- **Chart.js 4.6.2** (UMD build), vendored in `lib/chartjs/` and loaded with relative paths. No CDN. Used for the Rainfall page bar charts and the River page line and bar charts.
+- **Chart.js 4.6.2** (UMD build), vendored in `lib/chartjs/` and loaded with relative paths. No CDN. Used for the Rainfall page bar charts, the River page line and bar charts, and the History page bar charts.
 - Dev only: Vitest and fast-check for tests. They are not loaded by any page.
 
 ## Mock data
@@ -91,7 +95,7 @@ Mock data is kept separate from the UI code in `data/`. Values are placeholders 
 |---|---|---|
 | `LOCATIONS` | `data/locations.js` | Array of `{ id, name, area, lat, lng, dangerLevelM }` |
 | `READINGS` | `data/readings.js` | Object keyed by location id: `{ rainfallMmPerHour, rainfallTimestamp, riverLevelMetres, riverLevelTimestamp }` |
-| `INCIDENTS` | `data/incidents.js` | Object keyed by location id: array of `{ date: "YYYY-MM-DD", note }` |
+| `INCIDENTS` | `data/incidents.js` | Object keyed by location id: array of `{ id, date: "YYYY-MM-DD", note, durationHours, floodDepthM, affectedAreaHa, source }` (extended shape, see "History page") |
 | `RISK_RULES` | `data/risk-rules.js` | Threshold constants (see below) |
 | `RISK_LEVELS` | `data/risk-levels.js` | `{ low, moderate, high, unknown }`, each with `order`, `colourToken`, `icon`, `label` |
 
@@ -343,6 +347,80 @@ These defaults are not yet approved by the user:
 - **R-4:** search by name, river and area, with status and river filters.
 - **R-6:** no link from the Flood Map yet, use the deep link above.
 - **R-9:** river names (Sungai Klang, Sungai Damansara, Sungai Rasau, Sungai Kandis, Sungai Kuyoh, Parit Bukit Raja) are placeholder groupings, not surveyed.
+
+## History page
+
+> **Important:** the extended incident fields, record sources, monsoon definitions, date presets and the extra older incidents are **suggested assumptions and placeholder data, not official JPS, MET Malaysia or NADMA values.**
+
+- **Open it:** `history.html`, or for one location `history.html?location=loc-002`. The value must exactly match a location id. Any other value (for example `?location=bad`) shows All locations with a notice.
+- **What it shows:** filters (start date, end date, presets, location), an active-filters line, a summary (incident count, locations affected, most recent incident, source), a sortable and paged incident table (10 rows per page), a Leaflet map with one pin per location, a Monthly chart (incidents per calendar month) and a Period comparison (monsoon periods). All five views are built from the same filtered list, so their totals always agree.
+- **Files:** `history.html`, `css/history.css`, `js/history-utils.js` (pure logic), `js/history.js` (controller), `data/history-periods.js`, `HISTORY_RULES` in `data/risk-rules.js`, the extended `data/incidents.js`, and the `--color-incident`, `--color-monsoon-*` and `--pattern-monsoon-*` tokens in `css/tokens.css`. Charts use `js/chart-adapter.js` (chart kinds `historyMonthly` and `historyPeriods`).
+- **Risk is unchanged.** The page does not call `calculateRiskLevel`. The older incidents are all dated before 2019-06-08, outside the 5-year risk window, so the Flood Map counts stay Low 5, Moderate 4, High 5, Unknown 2.
+- **Colour:** incident pins and monsoon periods use their own tokens, not the risk or water-level status colours. Each monsoon period has a colour, a pattern (diagonal, dots, cross), an icon and a text label.
+- **Missing values:** a field that was not recorded is `null` and shown as "Not recorded". It is never counted as 0 and is sorted last in numeric columns.
+- **Skipped records:** an incident with an unknown location id or a missing or impossible date is left out of every view. The summary shows how many were skipped.
+
+### Extended incident fields (H-1)
+
+Each entry in `INCIDENTS` keeps `date` and `note` and adds these fields. The extra fields are additive, so the risk calculation is not affected.
+
+| Field | Shape | Shown as |
+|---|---|---|
+| `id` | string, unique across all locations (`inc-001` to `inc-042`) | row key |
+| `durationHours` | number (one decimal) or `null` | `12.5 h` |
+| `floodDepthM` | number (two decimals) or `null` | `0.40 m` |
+| `affectedAreaHa` | number (one decimal) or `null` | `3.5 ha` |
+| `source` | string, for example "JPS incident report (mock)" | text |
+
+The mock data has 42 incidents. 12 older ones (2015 to 2019-01) were added for the seasonal views (H-4). At least one incident has each numeric field set to `null`.
+
+### HISTORY_RULES
+
+Set in `data/risk-rules.js`. Edit and reload; nothing else hard-codes these values. It is exported as a non-enumerable property, so the keys of `RISK_RULES` are unchanged.
+
+```js
+const HISTORY_RULES = {
+  referenceDate: "2024-06-08",
+  defaultRangeYears: 5,
+  pageSize: 10,
+  presets: [
+    { key: "last12m", label: "Last 12 months", years: 1 },
+    { key: "last5y",  label: "Last 5 years",   years: 5 },
+    { key: "all",     label: "All records",    years: null }
+  ],
+  periods: [
+    { key: "northeast", label: "Northeast Monsoon", months: [11, 12, 1, 2, 3] },
+    { key: "southwest", label: "Southwest Monsoon", months: [6, 7, 8, 9] },
+    { key: "inter",     label: "Inter-monsoon",     months: [4, 5, 10] }
+  ]
+};
+```
+
+### Monsoon period definitions
+
+These are simplified whole months so that each month belongs to exactly one period. They are not official MET Malaysia dates. The page shows this statement as helper text under the Period comparison.
+
+| Period | Months | Pattern | Icon | Token |
+|---|---|---|---|---|
+| Northeast Monsoon | November to March | diagonal | wind | `--color-monsoon-northeast` |
+| Southwest Monsoon | June to September | dots | cloud | `--color-monsoon-southwest` |
+| Inter-monsoon | April, May, October | cross | sun | `--color-monsoon-inter` |
+
+The Period comparison compares incidents **per month**, not raw totals, because the periods have different lengths. A calendar month counts once for each year in which at least one of its days is inside the selected range (a partial month at either end counts as one). If a period has no month in the range, its rate is shown as "Not in range".
+
+### Assumptions pending approval
+
+None of H-1 to H-8 has been approved by the user. They are implemented as proposed:
+
+- **H-1:** the extended incident shape above.
+- **H-2:** units are hours (h), metres (m) and hectares (ha). Dates are stored as `YYYY-MM-DD` and shown as `DD MMM YYYY`.
+- **H-3:** record sources are placeholders (JPS, Bomba, MBSA), all marked "(mock)".
+- **H-4:** 12 extra mock incidents dated 2015 to 2019-01 are added, all outside the risk window.
+- **H-5:** the monsoon months in `HISTORY_RULES` above.
+- **H-6:** default range 2019-06-08 to 2024-06-08, with presets Last 12 months, Last 5 years and All records.
+- **H-7:** an incident has no coordinates, so each pin sits at its location's coordinates and shows the number of incidents for the current filters.
+- **H-8:** the Monthly chart groups incidents by calendar month (January to December), summed over the selected range.
+
 ## Accessibility notes
 
 - Risk is shown with colour, icon and text label together, never colour alone.
@@ -370,7 +448,8 @@ npm test
 ## Assumptions and limits
 
 - The risk thresholds, risk colours, icons, locations and mock data are **user-approved suggested assumptions and placeholders. They are not official JPS (Department of Irrigation and Drainage) or MET Malaysia values**, and location names and coordinates are not surveyed data.
-- The Flood Map, Rainfall and River features are built. Flood History and Risk Alerts pages are placeholders until their requirements are written in `.kiro/steering/features.md`.
+- The Flood Map, Rainfall, River and Flood History features are built. The Risk Alerts page is a placeholder until its requirements are written in `.kiro/steering/features.md`.
+- The Flood History page assumptions H-1 to H-8 (extended incident fields, mock sources, extra older incidents, monsoon months, default range and presets) are suggested, not approved, and are not official values.
 - The Rainfall page thresholds (Sudden_Increase rise of 10 mm/h) and series in `data/rainfall-series.js` are suggested assumptions, not official values.
 - Map background tiles are the only thing that needs an internet connection.
 - Map tiles are © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.

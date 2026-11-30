@@ -374,6 +374,8 @@ if (typeof module !== "undefined") {
     formatRiverLevel: formatRiverLevel,
     formatTimestamp24h: formatTimestamp24h,
     sortIncidentsDescending: sortIncidentsDescending,
-    buildDetailView: buildDetailView
+    buildDetailView: buildDetailView,
+    toCalendarDay: toCalendarDay,
+    subtractYears: subtractYears
   };
 }

@@ -104,6 +104,7 @@ function escapeChartText(value) {
 // { label, value (number|null), text, extra }. Missing values are shown as "No data", never 0.
 function nullAdapterRows(chartData) {
   if (isRiverChartData(chartData)) return riverNullRows(chartData);
+  if (isHistoryChartData(chartData)) return historyNullRows(chartData);
   var entries = Array.isArray(chartData) ? chartData : chartData && chartData.entries;
   if (Array.isArray(entries)) {
     return {
@@ -236,7 +237,81 @@ function riverNullRows(chartData) {
   });
   return { kind: "riverComparison", rows: rows };
 }
+
+// ---------- History chart kinds (historical-incident-analysis task 4.1) ----------
+// chartData.kind "historyMonthly" or "historyPeriods" (built by js/history-utils.js).
+// Counts are whole numbers. A count of 0 is a real value and is always shown as "0".
+
+// Fallback period styles (token names only, no colour values). options.periodStyles overrides them.
+var HISTORY_DEFAULT_PERIOD_STYLES = {
+  northeast: { colourToken: "--color-monsoon-northeast", patternToken: "--pattern-monsoon-northeast", label: "Northeast Monsoon" },
+  southwest: { colourToken: "--color-monsoon-southwest", patternToken: "--pattern-monsoon-southwest", label: "Southwest Monsoon" },
+  inter: { colourToken: "--color-monsoon-inter", patternToken: "--pattern-monsoon-inter", label: "Inter-monsoon" }
+};
+
+function isHistoryChartData(chartData) {
+  return !!chartData && (chartData.kind === "historyMonthly" || chartData.kind === "historyPeriods");
+}
+
+function historyCount(v) {
+  return typeof v === "number" && isFinite(v) ? v : 0;
+}
+
+function historyCountText(n) {
+  return n + (n === 1 ? " incident" : " incidents");
+}
+
+function historyPeriodStyle(key, options) {
+  var custom = options && options.periodStyles && options.periodStyles[key];
+  var base = HISTORY_DEFAULT_PERIOD_STYLES[key] || {};
+  return {
+    colourToken: (custom && custom.colourToken) || base.colourToken || "",
+    patternToken: (custom && custom.patternToken) || base.patternToken || "",
+    label: (custom && custom.label) || base.label || ""
+  };
+}
+
+function historyPeriodLabel(key, options) {
+  return historyPeriodStyle(key, options).label || String(key === null || key === undefined ? "" : key);
+}
+
+// Rows for the text table: { label, value, text, extra }. extra is the monsoon period name (monthly only).
+function historyNullRows(chartData, options) {
+  if (chartData.kind === "historyMonthly") {
+    var labels = Array.isArray(chartData.labels) ? chartData.labels : [];
+    var counts = Array.isArray(chartData.counts) ? chartData.counts : [];
+    var keys = Array.isArray(chartData.periodKeys) ? chartData.periodKeys : [];
+    return {
+      kind: "historyMonthly",
+      rows: labels.map(function (label, i) {
+        var n = historyCount(counts[i]);
+        return { label: label, value: n, text: String(n), extra: historyPeriodLabel(keys[i], options) };
+      })
+    };
+  }
+  return {
+    kind: "historyPeriods",
+    rows: (Array.isArray(chartData.periods) ? chartData.periods : []).map(function (p) {
+      var n = historyCount(p.count);
+      return { label: p.label || historyPeriodLabel(p.key, options), value: n, text: String(n), extra: null };
+    })
+  };
+}
+
+function historySummary(chartData, options) {
+  var title = chartData.title || (chartData.kind === "historyMonthly" ? "Incidents by month" : "Incidents by monsoon period");
+  var rows = historyNullRows(chartData, options).rows;
+  var total = rows.reduce(function (sum, r) { return sum + r.value; }, 0);
+  var s = title + ": " + historyCountText(total) + " in total.";
+  if (rows.length > 0) {
+    s += " " + rows.map(function (r) { return r.label + " " + r.text; }).join("; ") + ".";
+  }
+  return s;
+}
+
 var NULL_ADAPTER_HEADERS = {
+  historyMonthly: ["Month", "Incidents", "Monsoon period"],
+  historyPeriods: ["Monsoon period", "Incidents"],
   hourly: ["Hour (MYT)", "Rainfall intensity"],
   daily: ["Day", "Rainfall amount"],
   comparison: ["Location", "Rainfall"],
@@ -250,10 +325,12 @@ function buildNullAdapterMarkup(chartData, options) {
   var locationName = options && options.locationName;
   var summary = isRiverChartData(chartData)
     ? riverSummary(chartData, locationName)
-    : CHART_UTILS.getChartTextAlternative(chartData, locationName);
-  var model = nullAdapterRows(chartData);
+    : isHistoryChartData(chartData)
+      ? historySummary(chartData, options)
+      : CHART_UTILS.getChartTextAlternative(chartData, locationName);
+  var model = isHistoryChartData(chartData) ? historyNullRows(chartData, options) : nullAdapterRows(chartData);
   var headers = NULL_ADAPTER_HEADERS[model.kind];
-  var isRiver = model.kind === "riverHourly" || model.kind === "riverComparison";
+  var isRiver = model.kind === "riverHourly" || model.kind === "riverComparison" || model.kind === "historyMonthly";
   var hasLevel = (model.kind === "comparison" || isRiver) && model.rows.some(function (r) { return r.extra; });
 
   var html = '<div class="rainfall-chart__alt">';
@@ -747,6 +824,192 @@ function chartJsRenderRiver(container, chartData, options) {
   });
   chartJsBindKeyboard(state, canvas);
 }
+// ---------- History charts (task 4.1) ----------
+
+// Draws a small tile for a pattern keyword: the bar colour as the base with strokes in the
+// background colour. Returns a CanvasPattern, or the plain colour for an unknown keyword.
+function chartJsMakePattern(keyword, colour, markColour) {
+  if (typeof document === "undefined" || !colour) return colour;
+  var kind = String(keyword || "").trim();
+  if (kind !== "diagonal" && kind !== "dots" && kind !== "cross") return colour;
+  var tile = document.createElement("canvas");
+  tile.width = 10;
+  tile.height = 10;
+  var ctx = tile.getContext && tile.getContext("2d");
+  if (!ctx || typeof ctx.createPattern !== "function") return colour;
+  ctx.fillStyle = colour;
+  ctx.fillRect(0, 0, 10, 10);
+  ctx.strokeStyle = markColour || colour;
+  ctx.fillStyle = markColour || colour;
+  ctx.lineWidth = 2;
+  if (kind === "diagonal") {
+    ctx.beginPath();
+    ctx.moveTo(0, 10);
+    ctx.lineTo(10, 0);
+    ctx.moveTo(-2, 2);
+    ctx.lineTo(2, -2);
+    ctx.moveTo(8, 12);
+    ctx.lineTo(12, 8);
+    ctx.stroke();
+  } else if (kind === "dots") {
+    ctx.beginPath();
+    ctx.arc(5, 5, 1.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(2, 2);
+    ctx.lineTo(8, 8);
+    ctx.moveTo(8, 2);
+    ctx.lineTo(2, 8);
+    ctx.stroke();
+  }
+  return ctx.createPattern(tile, "repeat") || colour;
+}
+
+// Plugin: draws the integer count above each bar. A count of 0 is drawn as "0" at the baseline.
+var historyBarLabelsPlugin = {
+  id: "historyBarLabels",
+  afterDatasetsDraw: function (chart, args, opts) {
+    if (!opts || !Array.isArray(opts.counts)) return;
+    var meta = chart.getDatasetMeta(0);
+    var ctx = chart.ctx;
+    ctx.save();
+    ctx.fillStyle = opts.colour;
+    ctx.font = "bold 13px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "bottom";
+    meta.data.forEach(function (bar, i) {
+      if (!bar || i >= opts.counts.length) return;
+      ctx.fillText(String(opts.counts[i]), bar.x, bar.y - 4);
+    });
+    ctx.restore();
+  }
+};
+
+// Builds { kind, horizontal, labels, values, texts, tooltips, barColours, counts, axisMax, stepSize, axisTitle, colours }.
+function chartJsBuildHistoryModel(chartData, options) {
+  var colours = chartJsResolveColours(options && options.colours);
+  var base = historyNullRows(chartData, options);
+  var monthly = chartData.kind === "historyMonthly";
+  var keys = monthly
+    ? (Array.isArray(chartData.periodKeys) ? chartData.periodKeys : [])
+    : (Array.isArray(chartData.periods) ? chartData.periods : []).map(function (p) { return p.key; });
+  var model = {
+    kind: chartData.kind,
+    horizontal: false,
+    activatable: false,
+    labels: [],
+    values: [],
+    texts: [],
+    barColours: [],
+    counts: [],
+    axisMax: undefined,
+    stepSize: 1,
+    axisTitle: chartData.axis && chartData.axis.title ? chartData.axis.title : "Incidents",
+    colours: colours
+  };
+  base.rows.forEach(function (row, i) {
+    var style = historyPeriodStyle(keys[i], options);
+    var colour = (style.colourToken && chartJsResolveToken(style.colourToken)) || colours.bar;
+    var keyword = style.patternToken ? chartJsResolveToken(style.patternToken) : "";
+    model.labels.push(row.label);
+    model.values.push(row.value);
+    model.counts.push(row.value);
+    model.barColours.push(chartJsMakePattern(keyword, colour, colours.surface));
+    // Month tooltip: month name, count, period name. Period tooltip: period name and count.
+    model.texts.push(monthly
+      ? row.label + ": " + historyCountText(row.value) + ", " + row.extra
+      : row.label + ": " + historyCountText(row.value));
+  });
+  var top = model.values.reduce(function (m, v) { return Math.max(m, v); }, 0);
+  var axis = chartData.axis || {};
+  var step = typeof axis.stepSize === "number" && axis.stepSize >= 1 ? Math.round(axis.stepSize) : 1;
+  model.stepSize = step;
+  model.axisMax = Math.max(typeof axis.max === "number" && isFinite(axis.max) ? Math.ceil(axis.max) : 0, top, 1);
+  return model;
+}
+
+function chartJsRenderHistory(container, chartData, options) {
+  var state = chartJsGetState(container);
+  var model = chartJsBuildHistoryModel(chartData, options);
+  var c = model.colours;
+  var summary = historySummary(chartData, options);
+
+  container.innerHTML = "";
+  var wrap = document.createElement("div");
+  wrap.className = "rainfall-chart__canvas-wrap";
+  wrap.style.position = "relative";
+  wrap.style.height = "300px";
+  var canvas = document.createElement("canvas");
+  canvas.setAttribute("role", "img");
+  canvas.setAttribute("tabindex", "0");
+  canvas.setAttribute("aria-label", summary + " Use the arrow keys to move between bars. A data table follows.");
+  wrap.appendChild(canvas);
+  container.appendChild(wrap);
+  var alt = document.createElement("div");
+  alt.innerHTML = buildNullAdapterMarkup(chartData, options);
+  container.appendChild(alt);
+
+  state.model = model;
+  state.canvas = canvas;
+  state.focusIndex = -1;
+  state.lastIndex = -1;
+
+  state.chart = new Chart(canvas, {
+    type: "bar",
+    data: {
+      labels: model.labels,
+      datasets: [{
+        label: model.axisTitle,
+        data: model.values,
+        backgroundColor: model.barColours,
+        borderColor: c.text,
+        borderWidth: 1,
+        maxBarThickness: 48
+      }]
+    },
+    options: {
+      indexAxis: "x",
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: false,
+      layout: { padding: { top: 22 } },
+      onHover: function (event, elements) {
+        if (elements && elements.length) chartJsNotify(state, "hover", elements[0].index);
+      },
+      scales: {
+        x: { ticks: { color: c.muted, autoSkip: false, maxRotation: 45 }, grid: { display: false } },
+        y: {
+          beginAtZero: true,
+          min: 0,
+          max: model.axisMax,
+          title: { display: true, text: model.axisTitle, color: c.muted },
+          ticks: {
+            color: c.muted,
+            stepSize: model.stepSize,
+            precision: 0,
+            callback: function (value) { return Number.isInteger(value) ? value : ""; }
+          },
+          grid: { color: c.grid }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        historyBarLabels: { counts: model.counts, colour: c.text },
+        tooltip: {
+          enabled: true,
+          callbacks: {
+            title: function () { return ""; },
+            label: function (item) { return model.texts[item.dataIndex]; }
+          }
+        }
+      }
+    },
+    plugins: [historyBarLabelsPlugin]
+  });
+  chartJsBindKeyboard(state, canvas);
+}
+
 var ChartJsAdapter = {
   render: function (container, chartData, options) {
     if (typeof Chart === "undefined") throw new Error("Chart.js is not loaded");
@@ -757,6 +1020,10 @@ var ChartJsAdapter = {
     state.callback = callback;
     if (isRiverChartData(chartData)) {
       chartJsRenderRiver(container, chartData, options);
+      return;
+    }
+    if (isHistoryChartData(chartData)) {
+      chartJsRenderHistory(container, chartData, options);
       return;
     }
 

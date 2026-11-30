@@ -29,6 +29,20 @@
   --color-status-warning: #b34700;  /* 5.50:1 on white, 5.08:1 on bg */
   --color-status-danger: #a3002a;   /* 8.11:1 on white, 7.48:1 on bg */
 
+  /* Historical incident analysis. Hues (purple, indigo, plum, olive) are kept
+     apart from the risk (green/amber/red/grey) and status (teal/gold/orange/crimson) scales.
+     Contrast shown as on white (--color-surface) / on --color-bg, WCAG AA >= 4.5:1.
+     Monsoon colours are always paired with a pattern token, an icon and a label. */
+  --color-incident: #5a2d82;             /* 9.85:1 on white, 9.09:1 on bg */
+  --color-monsoon-northeast: #2c3e8f;    /* 9.58:1 on white, 8.84:1 on bg */
+  --color-monsoon-southwest: #8a2f6b;    /* 7.78:1 on white, 7.18:1 on bg */
+  --color-monsoon-inter: #5b6420;        /* 6.39:1 on white, 5.89:1 on bg */
+
+  /* Pattern keywords read by js/chart-adapter.js (canvas pattern) and history.css (gradients). */
+  --pattern-monsoon-northeast: diagonal;
+  --pattern-monsoon-southwest: dots;
+  --pattern-monsoon-inter: cross;
+
   /* Spacing (4px grid) */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
