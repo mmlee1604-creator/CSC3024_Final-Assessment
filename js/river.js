@@ -746,6 +746,70 @@
     update();
   }
 
+  // ---------- Search suggestions ----------
+
+  var SUGGESTION_LIMIT = 6;
+  var suggest = { items: [], active: -1 };
+
+  function closeSuggestions() {
+    els.suggestions.hidden = true;
+    els.suggestions.textContent = "";
+    els.search.setAttribute("aria-expanded", "false");
+    els.search.removeAttribute("aria-activedescendant");
+    suggest.items = [];
+    suggest.active = -1;
+  }
+
+  function setActiveSuggestion(index) {
+    suggest.active = index;
+    Array.prototype.forEach.call(els.suggestions.children, function (li, i) {
+      li.setAttribute("aria-selected", i === index ? "true" : "false");
+      if (i === index) {
+        els.search.setAttribute("aria-activedescendant", li.id);
+        li.scrollIntoView({ block: "nearest" });
+      }
+    });
+    if (index < 0) els.search.removeAttribute("aria-activedescendant");
+  }
+
+  function chooseSuggestion(row) {
+    els.search.value = row.name;
+    dispatch({ type: "setSearch", value: row.name });
+    closeSuggestions();
+    update();
+  }
+
+  function renderSuggestions() {
+    var term = els.search.value.trim().toLowerCase();
+    closeSuggestions();
+    if (!term) return;
+    var items = ctx.rows.filter(function (row) {
+      return row.name.toLowerCase() !== term && [row.name, row.river, row.area].some(function (v) {
+        return typeof v === "string" && v.toLowerCase().indexOf(term) !== -1;
+      });
+    }).slice(0, SUGGESTION_LIMIT);
+    if (items.length === 0) return;
+    suggest.items = items;
+    items.forEach(function (row, i) {
+      var li = document.createElement("li");
+      li.id = "river-suggestion-" + row.id;
+      li.className = "river-search__suggestion";
+      li.setAttribute("role", "option");
+      li.setAttribute("aria-selected", "false");
+      li.appendChild(make("span", "river-search__suggestion-name", row.name));
+      li.appendChild(make("span", "river-search__suggestion-detail",
+        [row.river, row.area].filter(Boolean).join(" · ")));
+      // mousedown fires before blur, so the list is still open.
+      li.addEventListener("mousedown", function (event) {
+        event.preventDefault();
+        chooseSuggestion(row);
+      });
+      els.suggestions.appendChild(li);
+    });
+    els.suggestions.hidden = false;
+    els.search.setAttribute("aria-expanded", "true");
+  }
+
   // ---------- Events ----------
 
   function bindEvents() {
@@ -755,8 +819,30 @@
     els.search.addEventListener("input", function () {
       dispatch({ type: "setSearch", value: els.search.value });
       update();
+      renderSuggestions();
     });
+    els.search.addEventListener("blur", closeSuggestions);
     els.search.addEventListener("keydown", function (event) {
+      var open = !els.suggestions.hidden;
+      if (open && event.key === "ArrowDown") {
+        event.preventDefault();
+        setActiveSuggestion((suggest.active + 1) % suggest.items.length);
+        return;
+      }
+      if (open && event.key === "ArrowUp") {
+        event.preventDefault();
+        setActiveSuggestion((suggest.active - 1 + suggest.items.length) % suggest.items.length);
+        return;
+      }
+      if (open && event.key === "Enter" && suggest.active >= 0) {
+        event.preventDefault();
+        chooseSuggestion(suggest.items[suggest.active]);
+        return;
+      }
+      if (open && event.key === "Escape") {
+        closeSuggestions();
+        return;
+      }
       if (event.key === "Escape" && els.search.value !== "") {
         dispatch({ type: "setSearch", value: "" });
         update();
@@ -822,6 +908,7 @@
       summaryHighestEmpty: byId("summary-highest-empty"),
       summaryCounts: byId("summary-counts"),
       search: byId("river-search"),
+      suggestions: byId("river-suggestions"),
       searchClear: byId("river-search-clear"),
       status: byId("river-status-filter"),
       riverFilter: byId("river-river-filter"),

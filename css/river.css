@@ -689,3 +689,38 @@
   .river-chart { height: 260px; }
   .river-chart--comparison { height: 380px; }
 }
+
+/* Search suggestions (autocomplete list) */
+.river-search__suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  list-style: none;
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+}
+.river-search__suggestions[hidden] { display: none; }
+.river-search__suggestion {
+  display: flex;
+  flex-direction: column;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-base);
+  color: var(--color-text);
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+}
+.river-search__suggestions li:last-child { border-bottom: 0; }
+.river-search__suggestion:hover,
+.river-search__suggestion[aria-selected="true"] { background: var(--color-brand-tint); }
+.river-search__suggestion:active { background: var(--color-border); }
+.river-search__suggestion[aria-selected="true"] { outline: 3px solid var(--color-focus); outline-offset: -3px; }
+.river-search__suggestion-detail { font-size: var(--font-size-sm); color: var(--color-text-muted); }

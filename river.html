@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -85,7 +85,9 @@
               <label class="river-search__label" for="river-search">Search stations</label>
               <div class="river-search__field">
                 <input class="river-search__input" id="river-search" type="search" autocomplete="off"
-                       placeholder="Name, river or area" aria-describedby="river-count">
+                       placeholder="Name, river or area" aria-describedby="river-count"
+                       role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="river-suggestions">
+                <ul class="river-search__suggestions" id="river-suggestions" role="listbox" aria-label="Station suggestions" hidden></ul>
                 <button class="river-search__clear" id="river-search-clear" type="button" aria-label="Clear search" hidden>
                   <span aria-hidden="true">&times;</span>
                 </button>
