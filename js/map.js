@@ -702,6 +702,9 @@
   function chooseSuggestion(id) {
     clearSearchOutput();
     focusLocation(id);
+    LOCATIONS.forEach(function (loc) {
+      if (loc.id === id) { byId("search-input").value = loc.name; }
+    });
   }
 
   function renderSuggestions(query) {
