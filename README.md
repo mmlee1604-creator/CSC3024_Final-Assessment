@@ -21,7 +21,7 @@ It combines rainfall intensity, river water level and historical flood incidents
 | Rainfall (Feature 2) | `rainfall.html` | Built (Chart.js bar charts) |
 | River Levels (Feature 3) | `river.html` | Built (Chart.js line and bar charts) |
 | Flood History (Feature 4) | `history.html` | Built (filters, table, map, Chart.js bar charts) |
-| Risk Alerts | `alerts.html` | Placeholder |
+| Risk Alerts (Feature 5) | `alerts.html` | Built (severity overview, priority list, filters, detail panel, flags) |
 
 All data is mock data. There is no backend, database or login.
 
@@ -52,6 +52,7 @@ css/
   rainfall.css      Rainfall page styles
   river.css         River page styles (station list, detail panel, charts, legend)
   history.css       History page styles (filters, summary, table, map pins, legend swatches)
+  alerts.css        Alerts page styles (overview, priority list, toolbar, alert list, detail panel, flags)
 data/
   locations.js      LOCATIONS: 16 placeholder locations
   readings.js       READINGS: rainfall and river readings, keyed by location id
@@ -71,6 +72,9 @@ js/
   river.js          River page controller (station list, detail panel, charts, legend)
   history-utils.js  History page pure logic (validation, filters, table, summary, pins, monthly and period counts, formatting)
   history.js        History page controller (filters, table, Leaflet pins, charts, live regions)
+  alerts-utils.js   Alerts page pure logic (Active_Alert, priority order, filters, detail model, flag summaries). Every name starts with `alert`
+  flag-store.js     Alerts page flag persistence (the only `localStorage` access). Every name starts with `flag`
+  alerts.js         Alerts page controller (state, events, rendering)
   chart-adapter.js  Chart.js wrapper used by the Rainfall, River and History pages
 lib/leaflet/        Leaflet 1.9.4 (vendored, with images/)
 lib/chartjs/        Chart.js 4.6.2 UMD build (vendored)
@@ -421,6 +425,50 @@ None of H-1 to H-8 has been approved by the user. They are implemented as propos
 - **H-7:** an incident has no coordinates, so each pin sits at its location's coordinates and shows the number of incidents for the current filters.
 - **H-8:** the Monthly chart groups incidents by calendar month (January to December), summed over the selected range.
 
+## Alerts page
+
+> **Important:** the Active_Alert rule, priority order, flag types, storage and source label are **suggested assumptions (A-1 to A-10), not official JPS or MET Malaysia values.** The page adds no new thresholds and no new mock data.
+
+- **Open it:** `alerts.html`, or for one location `alerts.html?location=loc-002`. If that location is not an Active_Alert, the page switches to the "All locations" view so it can be selected. An unknown id is ignored.
+- **What it shows:** a severity overview (Active_Alert total, count per risk level, legend, last updated, source label), an Immediate_Attention_List of High alerts, a toolbar (View tabs, severity filter, flag filter, filter labels, Reset filters), a filterable Alert_List, a detail panel with the contributing factors and "Why this level", and a flagged-locations summary.
+- **Files:** `alerts.html`, `css/alerts.css`, `js/alerts-utils.js` (pure logic), `js/flag-store.js` (flag persistence), `js/alerts.js` (controller). No existing file was changed. Risk comes from `calculateRiskLevel` in `js/map-utils.js`, so the counts stay Low 5, Moderate 4, High 5, Unknown 2 (9 Active_Alerts).
+- **Source label:** "Source: calculated from rainfall, river level and incident records (mock data)".
+
+### Active_Alert rule
+
+A location is an **Active_Alert** when its flood risk level is **Moderate or High**. Low and Unknown are not Active_Alerts. Partial data does not change this. Alert severity is the risk level itself. **Immediate attention** means High Active_Alerts. Order is: severity (High first), then river ratio (highest first, missing last), then rainfall (highest first, missing last), then name. The default view is "Active alerts"; "All locations" also lists Low and Unknown.
+
+### Flags
+
+A flag marks one location for **inspection** or **monitoring**. A location has at most one flag, and a flag can be set, changed or removed from the detail panel or any list row. Flags never affect the risk calculation.
+
+- **Storage key:** `floodDashboard.flags` in `localStorage`, defined once as `FLAG_STORAGE_KEY` in `js/flag-store.js`. The value is an object keyed by location id, for example `{ "loc-002": { "type": "inspection" } }`.
+- **On load:** invalid JSON is ignored, and entries with an unknown location id or a type other than `inspection` or `monitoring` are dropped.
+- **Fallback:** if `localStorage` is unavailable or throws (for example some private-browsing modes), flags are kept in memory for the current page only, and the page shows "Flags will not be saved after you close this page". Flags behave the same either way, but are lost on reload.
+
+### Script loading decision
+
+`alerts.html` loads `map-utils.js`, `flag-store.js`, `alerts-utils.js` and `alerts.js`. It does **not** load `river-utils.js` or `rainfall-utils.js`.
+
+The utils files declare some of the same top-level names (for example `formatTimestamp24h`, `getLastUpdated`, `buildHourlyChartData`). Each existing page loads only the files it needs, so the names never collide today. Loading all of them on one page would let the later script silently overwrite the earlier one. `getLastUpdated` differs between rainfall (rainfall timestamp) and river (river timestamp), so load order would change what "Last updated" shows.
+
+So `alerts-utils.js` uses `map-utils.js` for risk, detail and formatting, and keeps two small private river helpers, `alertGetRiverRatio` and `alertGetWaterStatus`. They read the threshold values from `RISK_RULES` and `RIVER_RULES`, so no threshold is copied. Every top-level name in the new files is prefixed (`alert`, `flag`) so nothing can clash. Existing files are not renamed or restructured.
+
+### Assumptions pending approval
+
+None of A-1 to A-10 has been approved by the user. They are implemented as proposed:
+
+- **A-1:** Active_Alert = risk level Moderate or High.
+- **A-2:** alert severity = the risk level itself.
+- **A-3:** immediate attention = High Active_Alerts.
+- **A-4:** priority order = severity, river ratio, rainfall (missing last), then name.
+- **A-5:** a triggering factor is any factor with 1 or more points, or history when it raised the level.
+- **A-6:** a flag is `{ type: "inspection" | "monitoring" }`, at most one per location.
+- **A-7:** flags are stored in `localStorage` under `floodDashboard.flags`, with an in-memory fallback.
+- **A-8:** flags never affect the risk calculation.
+- **A-9:** two views, "Active alerts" (default) and "All locations".
+- **A-10:** the source label above.
+
 ## Accessibility notes
 
 - Risk is shown with colour, icon and text label together, never colour alone.
@@ -448,7 +496,8 @@ npm test
 ## Assumptions and limits
 
 - The risk thresholds, risk colours, icons, locations and mock data are **user-approved suggested assumptions and placeholders. They are not official JPS (Department of Irrigation and Drainage) or MET Malaysia values**, and location names and coordinates are not surveyed data.
-- The Flood Map, Rainfall, River and Flood History features are built. The Risk Alerts page is a placeholder until its requirements are written in `.kiro/steering/features.md`.
+- All five features are built: Flood Map, Rainfall, River, Flood History and Risk Alerts.
+- The Risk Alerts page assumptions A-1 to A-10 (Active_Alert rule, priority order, flag types, storage key, views, source label) are suggested, not approved.
 - The Flood History page assumptions H-1 to H-8 (extended incident fields, mock sources, extra older incidents, monsoon months, default range and presets) are suggested, not approved, and are not official values.
 - The Rainfall page thresholds (Sudden_Increase rise of 10 mm/h) and series in `data/rainfall-series.js` are suggested assumptions, not official values.
 - Map background tiles are the only thing that needs an internet connection.

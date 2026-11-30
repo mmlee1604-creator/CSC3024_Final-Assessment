@@ -8,8 +8,26 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/layout.css">
   <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/alerts.css">
 </head>
 <body data-page="alerts">
+  <!--
+    Hooks for js/alerts.js (tasks 4.3, 4.4). Block classes are defined in css/alerts.css.
+    Page states (ids): #alerts-loading, #alerts-error (+ #alerts-error-text, #alerts-retry), #alerts-content.
+    Meta: #alerts-source, #alerts-updated.
+    Overview: #alerts-overview-total, #alerts-overview-note, #alerts-overview-badges, #alerts-legend-list.
+    Immediate attention: #alerts-attention-list, #alerts-attention-empty.
+    Toolbar: #alerts-view-tabs (buttons #tab-active / #tab-all, data-view="active|all"),
+      #alerts-severity-filter (+ #alerts-severity-help), #alerts-flag-filter, #alerts-chips, #alerts-reset,
+      #alerts-count.
+    Alert_List: #alerts-list (scroll container), #alerts-rows (tbody, rows carry data-location-id),
+      #alerts-list-empty (+ #alerts-list-empty-reset), #alerts-selected-note.
+    Detail_Panel: #alerts-detail (+ #alerts-detail-empty, #alerts-detail-body).
+    Flagged summary: #alerts-flagged-inspection, #alerts-flagged-monitoring, #alerts-flagged-list,
+      #alerts-flagged-empty, #alerts-storage-notice.
+    Live region: #alerts-live (aria-live="polite").
+    Data hooks: data-view, data-location-id and data-level are set by JS. The hidden attribute shows and hides.
+  -->
   <a class="skip-link" href="#main">Skip to main content</a>
   <div class="app">
     <header id="app-header"></header>
@@ -17,14 +35,179 @@
     <main class="app-main" id="main">
       <div class="page-header">
         <h1 class="page-header__title">Risk Alerts</h1>
-        <p class="page-header__intro">Flood risk alerts and monitoring.</p>
+        <p class="page-header__intro">Locations in Shah Alam with Moderate or High flood risk, ranked by urgency. Flag a location for inspection or monitoring.</p>
+        <p class="alerts-meta" id="alerts-meta">
+          <span class="alerts-meta__item" id="alerts-source">Source: calculated from rainfall, river level and incident records (mock data)</span>
+          <span class="alerts-meta__item" id="alerts-updated">Last updated: No data</span>
+        </p>
       </div>
-      <section class="panel" aria-labelledby="status-heading">
-        <h2 id="status-heading" class="panel__title">Not built yet</h2>
-        <p class="panel__text">Requirements for this feature are pending in features.md.</p>
-      </section>
+
+      <!-- Loading state: hidden by js/alerts.js once rows are built -->
+      <div class="alerts-state alerts-state--loading" id="alerts-loading" role="status">
+        <span class="alerts-state__spinner" aria-hidden="true"></span>
+        <p class="alerts-state__text">Loading alerts&hellip;</p>
+      </div>
+
+      <!-- Error state: data globals missing or preparation failed. Navigation stays usable. -->
+      <div class="alerts-state alerts-state--error" id="alerts-error" role="alert" hidden>
+        <p class="alerts-state__title">Something went wrong</p>
+        <p class="alerts-state__text" id="alerts-error-text">Alert data could not be loaded</p>
+        <button class="alerts-state__retry" id="alerts-retry" type="button">Retry</button>
+      </div>
+
+      <div class="alerts-page" id="alerts-content" hidden>
+
+        <!-- Severity overview and legend -->
+        <section aria-labelledby="alerts-overview-heading">
+          <h2 class="visually-hidden" id="alerts-overview-heading">Severity overview</h2>
+          <div class="alerts-overview">
+            <div class="alerts-overview__total">
+              <p class="alerts-overview__label">Active alerts</p>
+              <p class="alerts-overview__value" id="alerts-overview-total">&ndash;</p>
+              <p class="alerts-overview__note" id="alerts-overview-note">Locations with Moderate or High flood risk</p>
+            </div>
+            <div class="alerts-overview__counts">
+              <p class="alerts-overview__label">Locations by flood risk</p>
+              <div class="alerts-overview__badges" id="alerts-overview-badges">
+                <p class="alerts-overview__note">Loading&hellip;</p>
+              </div>
+            </div>
+            <div class="alerts-legend">
+              <h3 class="alerts-panel__title">How risk levels are set</h3>
+              <ul class="alerts-legend__list" id="alerts-legend-list">
+                <li class="alerts-legend__item">Loading&hellip;</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- Immediate_Attention_List -->
+        <section class="alerts-attention" aria-labelledby="alerts-attention-heading">
+          <h2 class="alerts-attention__title" id="alerts-attention-heading">Needs immediate attention</h2>
+          <p class="alerts-attention__hint">High-risk locations, most urgent first. Select one to see why.</p>
+          <ul class="alerts-attention__list" id="alerts-attention-list">
+            <li class="alerts-state alerts-state--loading"><span class="alerts-state__text">Loading&hellip;</span></li>
+          </ul>
+          <p class="alerts-state alerts-state--empty" id="alerts-attention-empty" hidden>No locations need immediate attention</p>
+        </section>
+
+        <!-- Toolbar -->
+        <section class="alerts-toolbar" aria-labelledby="alerts-toolbar-heading">
+          <h2 class="visually-hidden" id="alerts-toolbar-heading">View and filters</h2>
+          <div class="alerts-toolbar__row">
+            <div class="alerts-tabs" id="alerts-view-tabs" role="tablist" aria-label="View">
+              <button class="alerts-tabs__tab" id="tab-active" type="button" role="tab" data-view="active" aria-selected="true" aria-controls="alerts-list-panel">Active alerts</button>
+              <button class="alerts-tabs__tab" id="tab-all" type="button" role="tab" data-view="all" aria-selected="false" aria-controls="alerts-list-panel" tabindex="-1">All locations</button>
+            </div>
+            <div class="alerts-toolbar__filters">
+              <div class="alerts-filter">
+                <label class="alerts-filter__label" for="alerts-severity-filter">Severity</label>
+                <select class="alerts-filter__select" id="alerts-severity-filter" aria-describedby="alerts-severity-help">
+                  <option value="all">All levels</option>
+                  <option value="high">High</option>
+                  <option value="moderate">Moderate</option>
+                  <option value="low">Low</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+                <span class="alerts-filter__help" id="alerts-severity-help">Low and Unknown are available in All locations.</span>
+              </div>
+              <div class="alerts-filter">
+                <label class="alerts-filter__label" for="alerts-flag-filter">Flag</label>
+                <select class="alerts-filter__select" id="alerts-flag-filter">
+                  <option value="all">All</option>
+                  <option value="flagged">Flagged</option>
+                  <option value="inspection">Inspection</option>
+                  <option value="monitoring">Monitoring</option>
+                  <option value="notFlagged">Not flagged</option>
+                </select>
+              </div>
+              <button class="alerts-toolbar__reset" id="alerts-reset" type="button">Reset filters</button>
+            </div>
+          </div>
+          <div class="alerts-toolbar__row">
+            <ul class="alerts-chips" id="alerts-chips" aria-label="Active filters"></ul>
+            <p class="alerts-toolbar__count" id="alerts-count">Showing 0 of 16 locations</p>
+          </div>
+        </section>
+
+        <!-- Alert_List and Detail_Panel -->
+        <div class="alerts-layout">
+          <section class="alerts-layout__list alerts-panel" id="alerts-list-panel" role="tabpanel" aria-labelledby="alerts-list-heading">
+            <div class="alerts-panel__header">
+              <h2 class="alerts-panel__title" id="alerts-list-heading">Alert list</h2>
+              <p class="alerts-panel__subtitle">Select a row to see the contributing factors.</p>
+            </div>
+            <p class="alerts-notice" id="alerts-selected-note" hidden>The selected location is not in the current list.</p>
+            <div class="alerts-list" id="alerts-list" tabindex="0" role="region" aria-label="Alert list, scrollable">
+              <table class="alerts-table">
+                <caption class="visually-hidden">Locations ranked by flood risk, with current readings and flag</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Location</th>
+                    <th scope="col">Flood risk</th>
+                    <th scope="col" class="alerts-table__num">Rainfall (mm/h)</th>
+                    <th scope="col" class="alerts-table__num">River level (m)</th>
+                    <th scope="col" class="alerts-table__num">Of danger level</th>
+                    <th scope="col">Triggering factor</th>
+                    <th scope="col">Flag</th>
+                  </tr>
+                </thead>
+                <tbody id="alerts-rows">
+                  <tr><td colspan="7">Loading&hellip;</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="alerts-state alerts-state--empty" id="alerts-list-empty" hidden>
+              <p class="alerts-state__title">No locations match</p>
+              <p class="alerts-state__text">Change the view or filters to see more locations.</p>
+              <button class="alerts-toolbar__reset alerts-toolbar__reset--emphasis" id="alerts-list-empty-reset" type="button">Reset filters</button>
+            </div>
+          </section>
+
+          <aside class="alerts-layout__detail" aria-labelledby="alerts-detail-heading">
+            <div class="alerts-detail" id="alerts-detail">
+              <h2 class="visually-hidden" id="alerts-detail-heading">Location detail</h2>
+              <p class="alerts-detail__empty" id="alerts-detail-empty">Select a location to see why it has this risk level.</p>
+              <div class="alerts-detail__body" id="alerts-detail-body" hidden></div>
+            </div>
+          </aside>
+        </div>
+
+        <!-- Flagged summary -->
+        <section class="alerts-panel alerts-flagged" aria-labelledby="alerts-flagged-heading">
+          <div class="alerts-panel__header">
+            <h2 class="alerts-panel__title" id="alerts-flagged-heading">Flagged locations</h2>
+          </div>
+          <p class="alerts-notice alerts-notice--warning" id="alerts-storage-notice" hidden>Flags will not be saved after you close this page</p>
+          <div class="alerts-flagged__counts">
+            <div class="alerts-flagged__count">
+              <span class="alerts-flagged__value" id="alerts-flagged-inspection">0</span>
+              <span class="alerts-flagged__label">For inspection</span>
+            </div>
+            <div class="alerts-flagged__count">
+              <span class="alerts-flagged__value" id="alerts-flagged-monitoring">0</span>
+              <span class="alerts-flagged__label">For monitoring</span>
+            </div>
+          </div>
+          <ul class="alerts-flagged__list" id="alerts-flagged-list"></ul>
+          <p class="alerts-state alerts-state--empty" id="alerts-flagged-empty">No locations flagged yet. Use "Flag for inspection" or "Flag for monitoring" on a location.</p>
+        </section>
+      </div>
+
+      <!-- Announces counts, flag confirmations and errors to screen readers -->
+      <div class="alerts-live" id="alerts-live" aria-live="polite" aria-atomic="true"></div>
     </main>
   </div>
+  <script src="data/risk-levels.js"></script>
+  <script src="data/risk-rules.js"></script>
+  <script src="data/river-status.js"></script>
+  <script src="data/locations.js"></script>
+  <script src="data/readings.js"></script>
+  <script src="data/incidents.js"></script>
   <script src="js/layout.js"></script>
+  <script src="js/map-utils.js"></script>
+  <script src="js/flag-store.js"></script>
+  <script src="js/alerts-utils.js"></script>
+  <script src="js/alerts.js"></script>
 </body>
 </html>
