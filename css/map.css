@@ -1,4 +1,4 @@
-﻿/* Map page (Feature 1). Colours, spacing and type come from css/tokens.css only. */
+/* Map page (Feature 1). Colours, spacing and type come from css/tokens.css only. */
 
 /* Screen-reader-only helper (alias of .visually-hidden in base.css) */
 .sr-only {
@@ -264,9 +264,8 @@
   --marker-colour: var(--color-risk-unknown);
   display: inline-flex;
   align-items: center;
-  gap: var(--space-1);
-  max-width: 180px;
-  padding: var(--space-1) var(--space-2);
+  justify-content: center;
+  padding: var(--space-1);
   font-family: var(--font-family);
   font-size: var(--font-size-sm);
   font-weight: 600;
@@ -275,7 +274,7 @@
   color: var(--color-text);
   background: var(--color-surface);
   border: 2px solid var(--marker-colour);
-  border-radius: var(--radius);
+  border-radius: 50%;
   box-shadow: var(--shadow);
   cursor: pointer;
   transform-origin: center bottom;
@@ -321,8 +320,7 @@
   border: 1px solid var(--color-text-muted);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  white-space: normal;
-  max-width: 240px;
+  white-space: nowrap;
 }
 .leaflet-tooltip.marker-tooltip::before { display: none; }
 

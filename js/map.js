@@ -1,4 +1,4 @@
-﻿// Map page controller (Feature 1). Wires Leaflet and the DOM together.
+// Map page controller (Feature 1). Wires Leaflet and the DOM together.
 // Pure logic lives in js/map-utils.js. Later tasks (6.2-6.4) add their code
 // to the hook points marked "HOOK" below.
 
@@ -183,10 +183,6 @@
     el.setAttribute("aria-label", model.altText);
     el.setAttribute("data-location-id", model.id);
     el.appendChild(createRiskIcon(model.iconKey, "marker__icon"));
-    var label = document.createElement("span");
-    label.className = "marker__label";
-    label.textContent = model.name + " (" + model.label + ")";
-    el.appendChild(label);
     return el;
   }
 
