@@ -1,0 +1,38 @@
+﻿/* Design tokens: the only place colour, spacing and type values are defined.
+   Risk colours are NOT defined yet (waiting on features.md). */
+:root {
+  /* Neutral palette */
+  --color-bg: #f4f6f8;
+  --color-surface: #ffffff;
+  --color-border: #d5dbe1;
+  --color-text: #1b2733;          /* 14.6:1 on surface */
+  --color-text-muted: #4a5866;    /* 7:1 on surface */
+  --color-brand: #0b4f6c;         /* 8.9:1 against white text */
+  --color-brand-dark: #083a50;
+  --color-brand-tint: #e3f0f6;
+  --color-on-brand: #ffffff;
+  --color-focus: #b45309;
+
+  /* Spacing (4px grid) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  /* Type */
+  --font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-size-sm: 0.875rem;
+  --font-size-base: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+
+  /* Shape and layout */
+  --radius: 8px;
+  --shadow: 0 1px 3px rgba(27, 39, 51, 0.12);
+  --header-height: 64px;
+  --sidebar-width: 232px;
+  --content-max-width: 1280px;
+}
