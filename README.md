@@ -80,7 +80,6 @@ js/
   chart-adapter.js  Chart.js wrapper used by the Rainfall, River and History pages
 lib/leaflet/        Leaflet 1.9.4 (vendored, with images/)
 lib/chartjs/        Chart.js 4.6.2 UMD build (vendored)
-assets/             Images and icons (currently empty)
 tests/              Vitest tests (dev only)
 package.json        Dev-only test tooling (vitest, fast-check)
 ```
