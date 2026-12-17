@@ -61,7 +61,32 @@ function renderHeader(root) {
         '<div class="app-header__subtitle">' + APP_SCOPE + "</div>" +
       "</div>" +
     "</a>" +
-    '<div class="app-header__meta">For local authority, drainage and disaster management teams</div>';
+    '<div class="app-header__side">' +
+      '<button type="button" class="theme-toggle" id="theme-toggle"></button>' +
+      '<div class="app-header__meta">Built for local authority, drainage and disaster management teams</div>' +
+    "</div>";
+  setupThemeToggle(root.querySelector("#theme-toggle"));
+}
+
+const SUN = '<path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4"/><circle cx="12" cy="12" r="4"/>';
+const MOON = '<path d="M21 13.2A8.5 8.5 0 1 1 10.8 3a6.8 6.8 0 0 0 10.2 10.2z"/>';
+
+function setupThemeToggle(button) {
+  function paint() {
+    const dark = window.FloodTheme.get() === "dark";
+    button.setAttribute("aria-pressed", String(dark));
+    button.innerHTML =
+      '<svg class="theme-toggle__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (dark ? SUN : MOON) + "</svg>" +
+      (dark ? "Light mode" : "Dark mode");
+  }
+  button.addEventListener("click", () => {
+    window.FloodTheme.set(window.FloodTheme.get() === "dark" ? "light" : "dark");
+    paint();
+    // Charts read their colours once when drawn, so redraw pages that have them.
+    if (document.querySelector("canvas")) window.location.reload();
+  });
+  paint();
 }
 
 function renderNav(root, currentId) {
