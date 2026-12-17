@@ -2,7 +2,7 @@
    Risk colours are NOT defined yet (waiting on features.md). */
 :root {
   /* Neutral palette */
-  --color-bg: #f4f6f8;
+  --color-bg: #f5f5f5;         /* very light grey screen background */
   --color-surface: #ffffff;
   --color-border: #d5dbe1;
   --color-text: #1b2733;          /* 14.6:1 on surface */
@@ -13,13 +13,21 @@
   --color-on-brand: #ffffff;
   --color-focus: #b45309;
 
+  /* Header (dark navy, light-blue text; same in light and dark mode) */
+  --color-header-bg: #0b2540;
+  --color-header-text: #9fcdf5;
+  --color-header-note: #ffffff;
+
   /* Risk scale. ASSUMPTION: values pending user confirmation (features.md).
      Contrast against white (--color-surface) text/background, WCAG AA >= 4.5:1.
      Always pair with an icon and label, never colour alone. */
   --color-risk-low: #1b6e3c;       /* ~5.9:1 on white */
-  --color-risk-moderate: #8a5a00;  /* ~5.5:1 on white */
+  --color-risk-moderate: #8a5a00;  /* ~5.5:1 on white (used for text/outlines) */
+  --color-risk-moderate-fill: #ffc574; /* map pins and filled badges; always use --color-on-risk-moderate text on it */
+  --color-on-risk-moderate: #1b2733;   /* ~10:1 on the fill */
+  --color-on-risk: #ffffff;            /* text on filled low/high/unknown badges */
   --color-risk-high: #b3261e;      /* ~6.5:1 on white */
-  --color-risk-unknown: #5c6670;   /* neutral grey, ~5.8:1 on white */
+  --color-risk-unknown: #525252;   /* neutral grey, ~7.8:1 on white */
 
   /* River water-level status scale (separate from the risk scale above).
      Contrast shown as on white (--color-surface) / on --color-bg, WCAG AA >= 4.5:1.
@@ -62,7 +70,38 @@
   /* Shape and layout */
   --radius: 8px;
   --shadow: 0 1px 3px rgba(27, 39, 51, 0.12);
-  --header-height: 64px;
+  --header-height: 197px;
   --sidebar-width: 232px;
   --content-max-width: 1280px;
+}
+
+/* Dark mode: only token values change, so every page follows. Set by js/theme.js on <html data-theme>. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0e141b;
+  --color-surface: #17212b;
+  --color-border: #2e3b49;
+  --color-text: #e8eef4;           /* ~14:1 on surface */
+  --color-text-muted: #a8b5c2;     /* ~7:1 on surface */
+  --color-brand: #8fc7ee;
+  --color-brand-dark: #bfe0f7;
+  --color-brand-tint: #1d3a50;
+  --color-on-brand: #0b2540;
+  --color-focus: #ffb454;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+
+  --color-risk-low: #5fd08a;
+  --color-risk-moderate: #ffc574;
+  --color-risk-high: #ff8a80;
+  --color-risk-unknown: #b4bdc6;
+  --color-on-risk: #0e141b;
+
+  --color-status-normal: #5cc2e0;
+  --color-status-alert: #e0c24a;
+  --color-status-warning: #ff9a5c;
+  --color-status-danger: #ff7a99;
+  --color-incident: #c9a2ee;
+  --color-monsoon-northeast: #9fb0f5;
+  --color-monsoon-southwest: #e79ac9;
+  --color-monsoon-inter: #b9c46a;
 }
