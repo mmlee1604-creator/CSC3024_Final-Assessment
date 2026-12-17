@@ -206,7 +206,7 @@
       missing.appendChild(el("span", "", "Not flagged"));
       wrap.appendChild(missing);
     } else {
-      wrap.appendChild(el("span", "alerts-detail__factor-meta", "Not flagged"));
+      wrap.appendChild(el("span", "alerts-flag__missing", "Not flagged"));
     }
     return wrap;
   }
