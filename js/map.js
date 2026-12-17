@@ -175,6 +175,27 @@
     }
   }
 
+  // Colour-coded map pin (teardrop + centre dot). Colour comes from .marker--<level>;
+  // the accessible name and tooltip still state the risk level in words.
+  function createPin() {
+    var svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", "marker__pin");
+    svg.setAttribute("viewBox", "0 0 30 40");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    var body = document.createElementNS(SVG_NS, "path");
+    body.setAttribute("class", "marker__pin-body");
+    body.setAttribute("d", "M15 38.5C15 38.5 2.5 24.5 2.5 14.5a12.5 12.5 0 0 1 25 0C27.5 24.5 15 38.5 15 38.5z");
+    var dot = document.createElementNS(SVG_NS, "circle");
+    dot.setAttribute("class", "marker__pin-dot");
+    dot.setAttribute("cx", "15");
+    dot.setAttribute("cy", "14.5");
+    dot.setAttribute("r", "4.5");
+    svg.appendChild(body);
+    svg.appendChild(dot);
+    return svg;
+  }
+
   function buildMarkerElement(model) {
     var el = document.createElement("div");
     el.className = "marker marker--" + model.riskLevel;
@@ -182,7 +203,7 @@
     el.setAttribute("role", "button");
     el.setAttribute("aria-label", model.altText);
     el.setAttribute("data-location-id", model.id);
-    el.appendChild(createRiskIcon(model.iconKey, "marker__icon"));
+    el.appendChild(createPin());
     return el;
   }
 
@@ -205,8 +226,8 @@
     });
     marker.bindTooltip(buildTooltipElement(model), {
       direction: "top",
-      offset: [0, -34],
-      className: "marker-tooltip",
+      offset: [0, -42],
+      className: "marker-tooltip marker-tooltip--" + model.riskLevel,
       opacity: 1
     });
     marker.on("click", function () {

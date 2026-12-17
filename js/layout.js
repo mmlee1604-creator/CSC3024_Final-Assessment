@@ -72,6 +72,8 @@ const SUN = '<path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8
 const MOON = '<path d="M21 13.2A8.5 8.5 0 1 1 10.8 3a6.8 6.8 0 0 0 10.2 10.2z"/>';
 
 function setupThemeToggle(button) {
+  // If theme.js did not load, drop the button instead of breaking the rest of the page (sidebar, title).
+  if (!window.FloodTheme) { button.remove(); return; }
   function paint() {
     const dark = window.FloodTheme.get() === "dark";
     button.setAttribute("aria-pressed", String(dark));
