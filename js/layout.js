@@ -1,8 +1,7 @@
 // Shared app shell: renders the header and the navigation on every page.
 // Each page sets <body data-page="..."> so the matching link is highlighted.
 
-const APP_TITLE = "Shah Alam Flood Risk Monitoring Dashboard";
-const APP_SCOPE = "Shah Alam, Selangor";
+const APP_TITLE = "Shah Alam Flood Monitoring";
 
 // Single source of truth for navigation. Add or rename pages here only.
 const PAGES = [
@@ -57,8 +56,7 @@ function renderHeader(root) {
   root.innerHTML =
     '<a class="app-header__brand" href="index.html" aria-label="' + APP_TITLE + ', go to Flood Map">' +
       "<div>" +
-        '<div class="app-header__title">Flood Risk Monitoring Dashboard</div>' +
-        '<div class="app-header__subtitle">' + APP_SCOPE + "</div>" +
+        '<div class="app-header__title">Shah Alam Flood Monitoring</div>' +
       "</div>" +
     "</a>" +
     '<div class="app-header__side">' +
