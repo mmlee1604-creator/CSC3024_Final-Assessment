@@ -147,7 +147,6 @@
   color: var(--color-on-brand);
   border-color: var(--color-brand-dark);
   font-weight: 700;
-  box-shadow: inset 0 -4px 0 var(--color-on-brand);
 }
 .rainfall-tabs__tab[aria-selected="true"]:hover,
 .rainfall-tabs__tab[aria-pressed="true"]:hover,
