@@ -41,16 +41,9 @@
         <!-- Filters -->
         <section class="history-filters" aria-labelledby="history-filters-heading">
           <h2 class="history-filters__title" id="history-filters-heading">Filters</h2>
-          <div class="history-filters__row">
-            <div class="history-field">
-              <label class="history-field__label" for="start-date">Start date</label>
-              <input class="history-field__input" type="date" id="start-date" aria-describedby="date-message history-date-help">
-            </div>
-            <div class="history-field">
-              <label class="history-field__label" for="end-date">End date</label>
-              <input class="history-field__input" type="date" id="end-date" aria-describedby="date-message history-date-help">
-            </div>
-            <div class="history-field">
+          <!-- Row 1: the whole date range (quick ranges + start + end) in one line -->
+          <div class="history-filters__row history-filters__row--dates">
+            <div class="history-field history-field--presets">
               <span class="history-field__label" id="preset-label">Date range</span>
               <div class="history-presets" id="preset-group" role="group" aria-labelledby="preset-label">
                 <button class="history-presets__btn" type="button" data-preset="last12m" aria-pressed="false">Last 12 months</button>
@@ -58,7 +51,18 @@
                 <button class="history-presets__btn" type="button" data-preset="all" aria-pressed="false">All records</button>
               </div>
             </div>
-            <div class="history-field">
+            <div class="history-field history-field--date">
+              <label class="history-field__label" for="start-date">Start date</label>
+              <input class="history-field__input" type="date" id="start-date" aria-describedby="date-message history-date-help">
+            </div>
+            <div class="history-field history-field--date">
+              <label class="history-field__label" for="end-date">End date</label>
+              <input class="history-field__input" type="date" id="end-date" aria-describedby="date-message history-date-help">
+            </div>
+          </div>
+          <!-- Row 2: location and reset -->
+          <div class="history-filters__row history-filters__row--location">
+            <div class="history-field history-field--location">
               <label class="history-field__label" for="history-location">Location</label>
               <select class="history-field__input" id="history-location" aria-describedby="location-message">
                 <option value="all">All locations</option>
@@ -168,7 +172,3 @@
   <script src="js/history-utils.js"></script>
   <script src="lib/leaflet/leaflet.js"></script>
   <script src="lib/chartjs/chart.umd.js"></script>
-  <script src="js/chart-adapter.js"></script>
-  <script src="js/history.js"></script>
-</body>
-</html>

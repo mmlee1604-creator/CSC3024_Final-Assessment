@@ -110,7 +110,6 @@
                   <option value="low">Low</option>
                   <option value="unknown">Unknown</option>
                 </select>
-                <span class="alerts-filter__help" id="alerts-severity-help">Low and Unknown are available in All locations.</span>
               </div>
               <div class="alerts-filter">
                 <label class="alerts-filter__label" for="alerts-flag-filter">Flag</label>
@@ -125,8 +124,11 @@
               <button class="alerts-toolbar__reset" id="alerts-reset" type="button">Reset filters</button>
             </div>
           </div>
-          <div class="alerts-toolbar__row">
-            <ul class="alerts-chips" id="alerts-chips" aria-label="Active filters"></ul>
+          <div class="alerts-toolbar__row alerts-toolbar__row--status">
+            <div class="alerts-toolbar__status">
+              <span class="alerts-filter__help" id="alerts-severity-help">Low and Unknown are available in All locations.</span>
+              <ul class="alerts-chips" id="alerts-chips" aria-label="Active filters"></ul>
+            </div>
             <p class="alerts-toolbar__count" id="alerts-count">Showing 0 of 16 locations</p>
           </div>
         </section>
