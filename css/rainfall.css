@@ -105,7 +105,7 @@
 .rainfall-badge--low { color: var(--color-risk-low); }
 .rainfall-badge--moderate { color: var(--color-risk-moderate); }
 .rainfall-badge--high { color: var(--color-risk-high); }
-.rainfall-badge--unknown { color: var(--color-risk-unknown); border-style: dashed; }
+.rainfall-badge--unknown { color: var(--color-risk-unknown); border-style: solid; }
 .rainfall-badge--sudden { color: var(--color-risk-high); border-style: double; border-width: 4px; }
 
 /* ---------- Toolbar: view tabs + selector ---------- */
@@ -368,7 +368,7 @@
 .rainfall-comparison__bar--moderate { border-color: var(--color-risk-moderate); background: var(--color-risk-moderate); }
 .rainfall-comparison__bar--high { border-color: var(--color-risk-high); background: var(--color-risk-high); }
 .rainfall-comparison__bar--unknown {
-  border-style: dashed;
+  border-style: solid;
   border-color: var(--color-risk-unknown);
   background: var(--color-surface);
 }
@@ -534,7 +534,7 @@
   gap: var(--space-2);
   min-height: 160px;
   padding: var(--space-5);
-  border: 2px dashed var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-bg);
   color: var(--color-text-muted);
@@ -555,7 +555,7 @@
   border-radius: 50%;
   animation: rainfall-spin 0.9s linear infinite;
 }
-.rainfall-state--empty { border-style: dashed; }
+.rainfall-state--empty { border-style: solid; }
 .rainfall-state--error {
   border: 3px double var(--color-risk-high);
   background: var(--color-surface);

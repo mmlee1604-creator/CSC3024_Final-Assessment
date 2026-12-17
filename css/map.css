@@ -510,7 +510,7 @@
   border-left: 4px solid var(--color-brand);
   border-radius: var(--radius);
 }
-/* Partial-data and insufficient-data notes: dashed outline, thick left
+/* Partial-data and insufficient-data notes: outline, thick left
    border and a bold label, so they differ from the summary by form. */
 .risk-explanation__note {
   margin: 0;
@@ -518,7 +518,7 @@
   font-size: var(--font-size-sm);
   color: var(--color-text);
   background: var(--color-surface);
-  border: 2px dashed var(--color-text-muted);
+  border: 2px solid var(--color-text-muted);
   border-left: 6px solid var(--color-text);
   border-radius: var(--radius);
 }

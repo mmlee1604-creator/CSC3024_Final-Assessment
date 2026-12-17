@@ -288,7 +288,7 @@ select.history-field__input { cursor: pointer; }
 .history-pin--empty {
   background: var(--color-surface);
   color: var(--color-incident);
-  border: 2px dashed var(--color-incident);
+  border: 2px solid var(--color-incident);
 }
 
 /* ---------- Table ---------- */
@@ -385,7 +385,7 @@ select.history-field__input { cursor: pointer; }
 }
 .history-pager__button:hover:not(:disabled) { background: var(--color-brand-tint); }
 .history-pager__button:active:not(:disabled) { background: var(--color-brand); color: var(--color-on-brand); }
-.history-pager__button:disabled { border-style: dashed; color: var(--color-text-muted); cursor: not-allowed; }
+.history-pager__button:disabled { border-style: solid; color: var(--color-text-muted); cursor: not-allowed; }
 
 /* ---------- Charts and data tables ---------- */
 .history-chart {
@@ -471,7 +471,7 @@ select.history-field__input { cursor: pointer; }
   gap: var(--space-2);
   padding: var(--space-5);
   background: var(--color-surface);
-  border: 2px dashed var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius);
   color: var(--color-text-muted);
   text-align: center;

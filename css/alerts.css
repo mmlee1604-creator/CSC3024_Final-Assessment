@@ -75,11 +75,11 @@
 .alerts-badge--low,
 .alerts-badge[data-level="low"] { --risk-colour: var(--color-risk-low); }
 .alerts-badge--moderate,
-.alerts-badge[data-level="moderate"] { --risk-colour: var(--color-risk-moderate); border-style: dashed; }
+.alerts-badge[data-level="moderate"] { --risk-colour: var(--color-risk-moderate); border-style: solid; }
 .alerts-badge--high,
 .alerts-badge[data-level="high"] { --risk-colour: var(--color-risk-high); border-style: double; border-width: 4px; }
 .alerts-badge--unknown,
-.alerts-badge[data-level="unknown"] { --risk-colour: var(--color-risk-unknown); border-style: dotted; border-width: 3px; }
+.alerts-badge[data-level="unknown"] { --risk-colour: var(--color-risk-unknown); border-style: solid; }
 
 /* Water-level status badge (separate scale, shown in the detail panel) */
 .alerts-status {
@@ -99,10 +99,10 @@
 }
 .alerts-status__icon { width: 16px; height: 16px; flex: none; }
 .alerts-status--normal { --status-colour: var(--color-status-normal); }
-.alerts-status--alert { --status-colour: var(--color-status-alert); border-style: dashed; }
+.alerts-status--alert { --status-colour: var(--color-status-alert); border-style: solid; }
 .alerts-status--warning { --status-colour: var(--color-status-warning); border-style: dotted; border-width: 3px; }
 .alerts-status--danger { --status-colour: var(--color-status-danger); border-style: double; border-width: 4px; }
-.alerts-status--unknown { --status-colour: var(--color-risk-unknown); border-style: dashed; }
+.alerts-status--unknown { --status-colour: var(--color-risk-unknown); border-style: solid; }
 
 /* ---------- Loading / empty / error states ---------- */
 .alerts-state {
@@ -113,7 +113,7 @@
   gap: var(--space-2);
   min-height: 120px;
   padding: var(--space-5);
-  border: 2px dashed var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-bg);
   color: var(--color-text-muted);
@@ -131,7 +131,7 @@
   border-radius: 50%;
   animation: alerts-spin 0.9s linear infinite;
 }
-.alerts-state--empty { border-style: dashed; }
+.alerts-state--empty { border-style: solid; }
 .alerts-state--error {
   border: 3px double var(--color-risk-high);
   background: var(--color-surface);
@@ -274,7 +274,7 @@
 .alerts-attention__list > li > button:hover {
   background: var(--color-brand-tint);
   border-color: var(--color-brand);
-  border-style: dashed;
+  border-style: solid;
 }
 .alerts-attention__item:active,
 .alerts-attention__list > li > button:active { background: var(--color-border); }
@@ -337,7 +337,7 @@
 .alerts-filter__select:active { border-color: var(--color-brand-dark); border-width: 3px; }
 .alerts-filter__select[aria-disabled="true"],
 .alerts-filter__select:disabled {
-  border-style: dashed;
+  border-style: solid;
   color: var(--color-text-muted);
   cursor: not-allowed;
 }
@@ -364,7 +364,7 @@
   font-weight: 500;
   cursor: pointer;
 }
-.alerts-tabs__tab:hover { background: var(--color-brand-tint); border-color: var(--color-brand); border-style: dashed; }
+.alerts-tabs__tab:hover { background: var(--color-brand-tint); border-color: var(--color-brand); border-style: solid; }
 .alerts-tabs__tab:active { background: var(--color-border); }
 .alerts-tabs__tab[aria-selected="true"] {
   background: var(--color-brand);
@@ -392,7 +392,7 @@
   font-weight: 600;
   cursor: pointer;
 }
-.alerts-chip:hover { border-style: dashed; background: var(--color-surface); }
+.alerts-chip:hover { border-style: solid; background: var(--color-surface); }
 .alerts-chip:active { background: var(--color-border); text-decoration: underline; }
 .alerts-chip__remove { font-size: var(--font-size-base); font-weight: 700; }
 
@@ -540,7 +540,7 @@
 /* ---------- Flag control and state ---------- */
 .alerts-flag { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .alerts-flag__btn { min-height: 44px; font-size: var(--font-size-sm); white-space: nowrap; }
-.alerts-flag__btn--remove { border-style: dashed; }
+.alerts-flag__btn--remove { border-style: solid; }
 .alerts-flag-control { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .alerts-flag__controls { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
@@ -572,7 +572,7 @@
   white-space: nowrap;
 }
 .alerts-flag__chip--inspection { border-style: solid; border-width: 3px; }
-.alerts-flag__chip--monitoring { border-style: dashed; }
+.alerts-flag__chip--monitoring { border-style: solid; }
 .alerts-flag__icon { width: 16px; height: 16px; flex: none; }
 /* "Not flagged" indicator on High alerts */
 .alerts-flag__missing {
@@ -689,7 +689,7 @@
   cursor: pointer;
 }
 .alerts-flagged__item:hover,
-.alerts-flagged__list > li > button:hover { background: var(--color-brand-tint); border-color: var(--color-brand); border-style: dashed; }
+.alerts-flagged__list > li > button:hover { background: var(--color-brand-tint); border-color: var(--color-brand); border-style: solid; }
 .alerts-flagged__item:active,
 .alerts-flagged__list > li > button:active { background: var(--color-border); }
 .alerts-flagged__item[aria-current="true"],

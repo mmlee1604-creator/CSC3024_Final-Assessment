@@ -70,13 +70,13 @@
 .river-badge--normal,
 .river-badge[data-status="normal"] { color: var(--color-status-normal); }
 .river-badge--alert,
-.river-badge[data-status="alert"] { color: var(--color-status-alert); border-style: dashed; }
+.river-badge[data-status="alert"] { color: var(--color-status-alert); border-style: solid; }
 .river-badge--warning,
 .river-badge[data-status="warning"] { color: var(--color-status-warning); border-style: dotted; border-width: 3px; }
 .river-badge--danger,
 .river-badge[data-status="danger"] { color: var(--color-status-danger); border-style: double; border-width: 4px; }
 .river-badge--unknown,
-.river-badge[data-status="unknown"] { color: var(--color-risk-unknown); border-style: dashed; }
+.river-badge[data-status="unknown"] { color: var(--color-risk-unknown); border-style: solid; }
 
 /* ---------- Trend (arrow glyph + label, not colour only) ---------- */
 .river-trend {
@@ -104,7 +104,7 @@
   gap: var(--space-2);
   min-height: 160px;
   padding: var(--space-5);
-  border: 2px dashed var(--color-border);
+  border: 2px solid var(--color-border);
   border-radius: var(--radius);
   background: var(--color-bg);
   color: var(--color-text-muted);
@@ -122,7 +122,7 @@
   border-radius: 50%;
   animation: river-spin 0.9s linear infinite;
 }
-.river-state--empty { border-style: dashed; }
+.river-state--empty { border-style: solid; }
 .river-state--error {
   border: 3px double var(--color-status-danger);
   background: var(--color-surface);
